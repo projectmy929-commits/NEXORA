@@ -1,0 +1,31 @@
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+class Check(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids, self.refs = set(), []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("id"):
+            self.ids.add(attrs["id"])
+        for key in ("src", "href"):
+            value = attrs.get(key, "")
+            if value.startswith("./") and not value.startswith(("./#", "./?")):
+                self.refs.append(value.split("#")[0].split("?")[0])
+
+parser = Check()
+parser.feed(html)
+assert "<title>NEXORA AI</title>" in html
+assert 'name="viewport"' in html
+assert 'id="page-chat"' in html
+assert 'id="send"' in html
+assert "serviceWorker.register('./sw.js')" in html
+for ref in parser.refs:
+    assert (ROOT / ref[2:]).exists(), f"Missing local asset: {ref}"
+for path in ("manifest.webmanifest", "sw.js", "icon.svg"):
+    assert (ROOT / path).exists(), f"Missing required file: {path}"
+print(f"PASS: NEXORA static shell; {len(parser.ids)} IDs and {len(parser.refs)} local references checked.")
