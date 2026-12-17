@@ -23,6 +23,7 @@ assert "<title>NEXORA AI</title>" in html
 assert 'name="viewport"' in html
 assert 'id="page-chat"' in html
 assert 'id="send"' in html
+assert "Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,saveNotes,exportData})" in html
 assert "serviceWorker.register('./sw.js')" in html
 for ref in parser.refs:
     assert (ROOT / ref[2:]).exists(), f"Missing local asset: {ref}"
