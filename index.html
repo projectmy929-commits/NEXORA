@@ -71,16 +71,16 @@ $('authForm').addEventListener('submit',async e=>{
  e.preventDefault();$('authSubmit').disabled=true;authMessage('Connecting securely...');
  try{
   if(authMode==='phone'){
-   let phone=$('phone').value.trim().replace(/[\\s()-]/g,'');
-   if(/^\\d{10}$/.test(phone))phone='+91'+phone;
-   if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a valid number with country code, e.g. +91 9876543210.');
+   let phone=$('phone').value.trim().replace(/[\s()-]/g,'');
+   if(/^\d{10}$/.test(phone))phone='+91'+phone;
+   if(!/^\\+[1-9]\d{7,14}$/.test(phone))throw new Error('Enter a valid number with country code, e.g. +91 9876543210.');
    if(!phoneOtpSent){
     const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:isSignup}});
     if(error)throw error;
     phoneOtpSent=true;refreshAuthMode();authMessage('SMS OTP sent. Check your messages and enter the 6-digit code.');return;
    }
    const token=$('phoneOtp').value.trim();
-   if(!/^\\d{6}$/.test(token))throw new Error('Enter the 6-digit OTP.');
+   if(!/^\d{6}$/.test(token))throw new Error('Enter the 6-digit OTP.');
    const {data,error}=await sb.auth.verifyOtp({phone,token,type:'sms'});
    if(error)throw error;
    if(data.session?.user){authMessage('Phone verified. Opening NEXORA...');await enterApp(data.session.user)}
