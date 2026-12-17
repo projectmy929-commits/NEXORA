@@ -97,6 +97,7 @@ async function loadMemory(){if(!user)return;const {data,error}=await sb.from('ne
 async function saveMemory(){if(!user)return;const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content:$('memorytext').value,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
+Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,saveNotes,exportData});
 renderAgents();init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
