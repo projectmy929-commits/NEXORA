@@ -38,24 +38,66 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL='https://qzbjmrvpkfxseiinmupg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_imuZxiI4SsrCOorjZ9XHRA_hO_AhHjw';
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const $=id=>document.getElementById(id);let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
-const agents=[['Research','⌕','Research questions, source checklists and structured briefs.'],['Coding','⌘','App architecture, code review, debugging plans and tests.'],['Study','▣','Simple explanations, revision notes, quizzes and practice.'],['Creative','✿','Original storilet authMode='email',phoneOtpSent=false;
-function refreshAuthMode(){const phone=authMode==='phone';$('emailFields').classList.toggle('hidden',phone);$('phoneFields').classList.toggle('hidden',!phone);$('email').required=!phone;$('password').required=!phone;$('phone').required=phone;$('phoneOtp').required=phone&&phoneOtpSent;$('phoneOtp').classList.toggle('hidden',!phone||!phoneOtpSent);$('otpLabel').classList.toggle('hidden',!phone||!phoneOtpSent);$('authSubmit').textContent=phone?(phoneOtpSent?'Verify OTP':'Send SMS OTP'):(isSignup?'Create account':'Sign in');$('emailMode').classList.toggle('primary',!phone);$('phoneMode').classList.toggle('primary',phone);$('authHint').textContent=phone?'Enter your mobile number with country code. We will send a one-time code.':(isSignup?'Use an email address you can access. Email verification may be required.':'Sign in to access your private chats and memory.')}
+const $=id=>document.getElementById(id);
+let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
+let authMode='email',phoneOtpSent=false,enteringUserId=null;
+const agents=[
+ ['Research','⌕','Research questions, source checklists and structured briefs.'],
+ ['Coding','⌘','App architecture, code review, debugging plans and tests.'],
+ ['Study','▣','Simple explanations, revision notes, quizzes and practice.'],
+ ['Creative','✿','Original stories, scripts and content concepts.'],
+ ['Automation','⟳','Design repeatable workflows and task plans.'],
+ ['Project Manager','◈','Organize milestones, tasks and project updates.']
+];
+function toast(message){const el=$('toast');el.textContent=message;el.style.display='block';clearTimeout(window.__nexoraToastTimer);window.__nexoraToastTimer=setTimeout(()=>{el.style.display='none'},2800)}
+function authMessage(message,isError=false){const el=$('authMessage');el.textContent=message;el.className=isError?'danger':'note'}
+function refreshAuthMode(){
+ const phone=authMode==='phone';
+ $('emailFields').classList.toggle('hidden',phone);
+ $('phoneFields').classList.toggle('hidden',!phone);
+ $('email').required=!phone;$('password').required=!phone;
+ $('phone').required=phone;$('phoneOtp').required=phone&&phoneOtpSent;
+ $('phoneOtp').classList.toggle('hidden',!phone||!phoneOtpSent);
+ $('otpLabel').classList.toggle('hidden',!phone||!phoneOtpSent);
+ $('authSubmit').textContent=phone?(phoneOtpSent?'Verify OTP':'Send SMS OTP'):(isSignup?'Create account':'Sign in');
+ $('emailMode').classList.toggle('primary',!phone);
+ $('phoneMode').classList.toggle('primary',phone);
+ $('authHint').textContent=phone?'Enter your mobile number with country code. We will send a one-time code.':(isSignup?'Use an email address you can access. Email verification may be required.':'Sign in to access your private chats and memory.');
+}
 $('emailMode').onclick=()=>{authMode='email';phoneOtpSent=false;refreshAuthMode();authMessage('')};
 $('phoneMode').onclick=()=>{authMode='phone';phoneOtpSent=false;refreshAuthMode();authMessage('')};
 $('authToggle').onclick=()=>{isSignup=!isSignup;phoneOtpSent=false;$('authTitle').textContent=isSignup?'Create your NEXORA account':'Welcome back';$('authToggle').textContent=isSignup?'I already have an account':'Create a new account';refreshAuthMode();authMessage('')};
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authSubmit').disabled=true;authMessage('Connecting securely...');try{
- if(authMode==='phone'){
-  let phone=$('phone').value.trim().replace(/[\s()-]/g,'');if(/^\d{10}$/.test(phone))phone='+91'+phone;if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error('Enter a valid number with country code, e.g. +91 9876543210.');
-  if(!phoneOtpSent){const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:isSignup}});if(error)throw error;phoneOtpSent=true;refreshAuthMode();authMessage('SMS OTP sent. Check your messages and enter the 6-digit code.');return}
-  const token=$('phoneOtp').value.trim();if(!/^\d{6}$/.test(token))throw new Error('Enter the 6-digit OTP.');
-  const {data,error}=await sb.auth.verifyOtp({phone,token,type:'sms'});if(error)throw error;if(data.session?.user){authMessage('Phone verified. Opening NEXORA...');await enterApp(data.session.user)}else throw new Error('OTP verified but no login session was returned.');
- }else{
-  const email=$('email').value.trim(),password=$('password').value;const result=isSignup?await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://projectmy929-commits.github.io/NEXORA/'}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(isSignup&&!result.data.session){authMessage('Account created. Check your email to verify it, then sign in.');return}if(result.data.session?.user){authMessage('Login successful. Opening workspace...');await enterApp(result.data.session.user)}
- }
- }catch(err){authMessage(err.message||'Authentication failed.',true)}finally{$('authSubmit').disabled=false}});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('authSubmit').disabled=true;authMessage('Connecting securely...');
+ try{
+  if(authMode==='phone'){
+   let phone=$('phone').value.trim().replace(/[\\s()-]/g,'');
+   if(/^\\d{10}$/.test(phone))phone='+91'+phone;
+   if(!/^\\+[1-9]\\d{7,14}$/.test(phone))throw new Error('Enter a valid number with country code, e.g. +91 9876543210.');
+   if(!phoneOtpSent){
+    const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:isSignup}});
+    if(error)throw error;
+    phoneOtpSent=true;refreshAuthMode();authMessage('SMS OTP sent. Check your messages and enter the 6-digit code.');return;
+   }
+   const token=$('phoneOtp').value.trim();
+   if(!/^\\d{6}$/.test(token))throw new Error('Enter the 6-digit OTP.');
+   const {data,error}=await sb.auth.verifyOtp({phone,token,type:'sms'});
+   if(error)throw error;
+   if(data.session?.user){authMessage('Phone verified. Opening NEXORA...');await enterApp(data.session.user)}
+   else throw new Error('OTP verified but no login session was returned.');
+  }else{
+   const email=$('email').value.trim(),password=$('password').value;
+   const result=isSignup
+    ?await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://projectmy929-commits.github.io/NEXORA/'}})
+    :await sb.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   if(isSignup&&!result.data.session){authMessage('Account created. Check your email to verify it, then sign in.');return}
+   if(result.data.session?.user){authMessage('Login successful. Opening workspace...');await enterApp(result.data.session.user)}
+  }
+ }catch(err){authMessage(err.message||'Authentication failed.',true)}
+ finally{$('authSubmit').disabled=false}
+});
 refreshAuthMode();
-gnup?await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://projectmy929-commits.github.io/NEXORA/'}}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(isSignup&&!result.data.session){authMessage('Account created. Check your email to verify it, then sign in.');return}if(result.data.session?.user){authMessage('Login successful. Opening workspace...');await enterApp(result.data.session.user)}}catch(err){authMessage(err.message||'Authentication failed.',true)}finally{$('authSubmit').disabled=false}});
 async function init(){const {data:{session},error}=await sb.auth.getSession();if(error)authMessage('Session check failed: '+error.message,true);if(session?.user)await enterApp(session.user);sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!user){const u=session.user;queueMicrotask(()=>enterApp(u))}else if(!session){user=null;enteringUserId=null;$('authwall').classList.remove('hidden')}})}
 async function enterApp(u){if(enteringUserId===u.id&&user?.id===u.id)return;enteringUserId=u.id;user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);$('chatStatus').textContent='Loading your cloud workspace...';try{await Promise.all([loadConversations(),loadMemory()]);go('home');$('chatStatus').textContent='Cloud chat • Secure AI backend'}catch(err){toast('Workspace loading issue: '+(err.message||err));go('home')}finally{enteringUserId=null}}
 async function signOut(){await sb.auth.signOut();user=null;activeConversation=null;$('authwall').classList.remove('hidden');toast('Signed out')}
