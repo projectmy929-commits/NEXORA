@@ -70,7 +70,7 @@ async function send(){
   $('chatStatus').textContent='Connected • '+(data.model||'AI model');
  }catch(err){
   const message=err?.message||'AI request failed.';
-  const friendly=message.includes('AI_PROVIDER_NOT_CONFIGURED')||message.includes('not been configured')
+  const friendly=message.includes('AI_PROVIDER_NOT_CONFIGURED')||message.includes('not been configured')||message.includes('Gemini API key')
    ?'NEXORA का AI सर्वर तैयार है। Gemini API key अभी Supabase में सुरक्षित रूप से जोड़नी बाकी है।'
    :'AI connection error: '+message;
   toast(friendly);$('chatStatus').textContent='AI setup required';
