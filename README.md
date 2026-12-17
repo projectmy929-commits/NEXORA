@@ -1,44 +1,47 @@
 # NEXORA AI
 
-A mobile-first personal AI workspace, hosted on GitHub Pages and connected to a dedicated Supabase backend.
+A mobile-first AI workspace hosted on GitHub Pages with a dedicated Supabase backend.
 
-## Current version: 0.3.0 — Core cloud foundation
+## Current implementation
 
-### Connected
-- Supabase project: `NEXORA-AI` (separate from PAHU)
-- Supabase Auth: email + password sign-up and sign-in
-- Cloud conversations and messages
-- Private per-user memory stored in Postgres
-- Row Level Security (RLS) on all NEXORA tables
-- Mobile-first dashboard and installable PWA shell
-- Six specialist workspaces: Research, Coding, Study, Creative, Automation, Project Manager
-- Local quick notes and chat export
+- Email/password authentication through Supabase Auth.
+- Phone-number SMS OTP flow in the interface (requires Phone Auth and an SMS provider configured in Supabase).
+- Cloud conversations and messages in Supabase Postgres.
+- Per-user cloud memory.
+- Home and Studio workspaces with Research, Coding, Study, Creative, Automation and Project Manager prompt workspaces.
+- Local quick notes and JSON chat export.
+- PWA shell and Android WebView wrapper.
 
-### Important limitations
-- Chat messages are saved to the cloud, but AI responses are currently starter responses. A real generative AI model is **not connected yet**.
-- Email verification may be required depending on the Supabase Auth settings.
-- Quick Notes remain browser-local; cloud memory is account-synced.
-- Research/web search, file processing, voice and autonomous agent actions are not connected yet.
-- Do not put passwords, secret keys or service-role keys in this public repository.
+## AI connection
+
+The chat frontend calls the Supabase Edge Function `nexora-chat`. Actual AI replies depend on that function being deployed correctly and its provider secret/model configuration being valid. Never place an AI provider key, Supabase service-role key, or other secret in this public repository or in browser code.
+
+## Current limitations
+
+- The specialist workspaces currently prepare prompts; they are not independent autonomous agents.
+- Web search, PDF/document processing, image understanding, voice, file uploads and external automation are not implemented as complete end-to-end features.
+- Quick Notes are stored locally in the current browser/device; cloud memory is account-backed.
+- SMS delivery depends on a configured provider and may incur charges.
+- A successful GitHub Actions build does not prove authentication, SMS delivery, AI replies or Android installation work on a real device. These require live integration tests.
 
 ## Architecture
+
 - Frontend/PWA: HTML, CSS and JavaScript
-- Hosting/source control: GitHub Pages + GitHub
-- Authentication/database: Supabase Auth + Postgres
-- Data security: per-user Row Level Security (RLS)
-- Planned AI execution: Supabase Edge Function calling a server-side AI provider secret
+- Hosting: GitHub Pages
+- Authentication/database: Supabase Auth and Postgres
+- AI execution: Supabase Edge Function calling a server-side AI provider
+- Android: WebView wrapper loading the hosted web app
 
 ## GitHub Pages
-Repository Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
 
-Site URL: https://projectmy929-commits.github.io/NEXORA/
+Repository Settings → Pages → Deploy from a branch → `main` → `/(root)`.
 
-## Free-tier approach
-GitHub Pages and Supabase may be usable within their free quotas, subject to current platform limits. AI model providers have their own rate limits and may require payment; unlimited AI is not guaranteed to be free.
+Site: https://projectmy929-commits.github.io/NEXORA/
 
-## Next milestones
-1. Connect a real AI model through a server-side Edge Function.
-2. Test sign-up, email verification, sign-in, chat persistence and memory across devices.
-3. Add secure file uploads and PDF/image understanding.
-4. Add voice input/output, live research with citations, and agent workflows.
-5. Add automation and optional social-media integrations only when needed.
+## Security
+
+Use Row Level Security for all user-owned records. Keep provider secrets and Supabase service-role credentials in server-side secrets only. Do not commit credentials to Git.
+
+## Cost
+
+GitHub Pages and Supabase may fit within free quotas, subject to current limits. SMS and AI provider usage may cost money; unlimited use is not guaranteed to be free.
