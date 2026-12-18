@@ -33,6 +33,9 @@ for agent in ("Chat", "Research", "Coding", "Writing", "Study"):
 assert "system:agentSystems[activeAgent]||agentSystems.Chat" in html
 assert "Task-specific instructions active" in html
 assert "7 task workspaces" in html
+# PDF Studio must support upload validation, preview, extraction and AI analysis.
+for feature in ("page-pdf", "pdfFile", "pdfPreview", "extractPdf", "askPdf", "summarizePdf", "pdfjs-dist@4.10.38", "15*1024*1024", "doc.numPages>50"):
+    assert feature in html, f"Missing PDF Studio feature: {feature}"
 assert 'onclick="deleteMemory()"' in html
 assert "nexora-shell-v9" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
