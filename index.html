@@ -10,53 +10,268 @@
 @media(max-width:800px){.app{display:block}.side{display:none}.main{padding:18px 13px 95px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:13px}.hero{padding:19px}.agentlist{grid-template-columns:1fr}.mobilebar{display:flex;position:fixed;bottom:0;left:0;right:0;background:#0d1222f2;backdrop-filter:blur(16px);border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}.mobilebar button{background:transparent;border:0;color:#b9c3dc;font-size:10px;display:grid;gap:3px;justify-items:center}.mobilebar button span:first-child{font-size:19px}.top{margin-bottom:18px}}
 </style></head>
 <body>
-<div class="authwall" id="authwall"><div class="authcard"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">SECURE PERSONAL WORKSPACE</div></div></div><h2 id="authTitle">Welcome back</h2><p class="note" id="authHint">Sign in to access your private chats and memory.</p><form id="authForm"><label class="muted">Email</label><input class="field" id="email" type="email" autocomplete="email" required placeholder="you@example.com"><label class="muted">Password</label><input class="field" id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"><button class="primary" id="authSubmit" style="width:100%">Sign in</button></form><p class="note" id="authMessage" style="margin-top:12px"></p><button class="secondary" id="authToggle" style="width:100%;margin-top:10px">Create a new account</button><p class="note" style="margin-top:14px">Your chats and memory are private to your account. Never share your password or verification links.</p></div></div>
+<div class="authwall" id="authwall"><div class="authcard"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">SECURE PERSONAL WORKSPACE</div></div></div><h2 id="authTitle">Welcome back</h2><p class="note" id="authHint">Sign in to access your private chats and memory.</p><div class="row" style="margin:14px 0"><button class="secondary" id="emailMode" type="button">Email</button><button class="secondary" id="phoneMode" type="button">Phone OTP</button></div><form id="authForm"><div id="emailFields"><label class="muted">Email</label><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com"><label class="muted">Password</label><input class="field" id="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><div id="phoneFields" class="hidden"><label class="muted">Mobile number</label><input class="field" id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+91 9876543210"><label class="muted hidden" id="otpLabel">6-digit SMS code</label><input class="field hidden" id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP"></div><button class="primary" id="authSubmit" style="width:100%">Sign in</button></form><p class="note" id="authMessage" style="margin-top:12px"></p><button class="secondary" id="authToggle" style="width:100%;margin-top:10px">Create a new account</button><p class="note" style="margin-top:14px">Never share your password or SMS verification code with anyone.</p></div></div>
 <div class="app">
-<aside class="side"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">PERSONAL AI WORKSPACE</div></div></div><div><div class="navtitle">WORKSPACE</div><nav class="nav"><button class="active" data-page="home">⌂　Overview</button><button data-page="chat">✧　AI Chat</button><button data-page="agents">◈　AI Agents</button><button data-page="memory">▤　Memory</button><button data-page="files">▧　Notes</button><button data-page="settings">⚙　Settings</button></nav></div><div class="sidebottom panel"><div class="status">● CLOUD CONNECTED</div><p class="note">Account-backed chats and memory.</p><button class="secondary" onclick="signOut()">Sign out</button></div></aside>
+<aside class="side"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">PERSONAL AI WORKSPACE</div></div></div><div><div class="navtitle">MAIN PAGES</div><nav class="nav"><button class="active" data-page="home">⌂　Home</button><button data-page="studio">✧　Studio</button></nav></div><div class="sidebottom panel"><div class="status">● CLOUD CONNECTED</div><p class="note">Account-backed chats and memory.</p><button class="secondary" onclick="signOut()">Sign out</button></div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">YOUR PERSONAL AI WORKSPACE</div><div class="muted" id="date"></div></div><div class="userline"><span class="muted" id="userEmail"></span><div class="avatar">N</div></div></div>
-<section id="page-home"><div class="hero"><div class="eyebrow">WELCOME TO NEXORA</div><h2>One workspace. Many possibilities.</h2><p>Secure login, cloud-saved conversations and personal memory are connected. Real generative AI will be connected in the next stage.</p><div class="row" style="margin-top:17px"><button class="primary" onclick="go('chat')">Open Chat ↗</button><button class="secondary" onclick="go('memory')">My Memory</button></div></div><div class="sectionhead"><h2>AI Workspace</h2><span class="muted">Choose a capability</span></div><div class="grid">
+<section id="page-home"><div class="hero"><div class="eyebrow">WELCOME TO NEXORA</div><h2>One workspace. Many possibilities.</h2><p>Secure login, cloud-saved conversations, personal memory and a protected AI server endpoint are connected.</p><div class="row" style="margin-top:17px"><button class="primary" onclick="go('studio')">Open Studio ↗</button><button class="secondary" onclick="go('memory')">My Memory</button></div></div><div class="sectionhead"><h2>Explore NEXORA</h2><span class="muted">Your home dashboard</span></div><div class="grid">
 <button class="card" onclick="go('chat')"><div class="ico">✧</div><h3>AI Chat</h3><p>Chat history saved to your account.</p></button><button class="card" onclick="openAgent('Research')"><div class="ico">⌕</div><h3>Research Agent</h3><p>Organize research questions and briefs.</p></button><button class="card" onclick="openAgent('Coding')"><div class="ico">⌘</div><h3>Coding Agent</h3><p>Plan code, debug and build projects.</p></button><button class="card" onclick="openAgent('Study')"><div class="ico">▣</div><h3>Study Agent</h3><p>Learn topics and prepare revision notes.</p></button><button class="card" onclick="openAgent('Creative')"><div class="ico">✿</div><h3>Creative Studio</h3><p>Draft scripts and content concepts.</p></button><button class="card" onclick="openAgent('Automation')"><div class="ico">⟳</div><h3>Automation</h3><p>Design repeatable workflows.</p></button></div></section>
-<section id="page-chat" class="hidden"><div class="sectionhead" style="margin-top:0"><div><h2>AI Chat</h2><div class="muted" id="chatStatus">Cloud chat • AI model connection pending</div></div><button class="secondary" onclick="newChat()">＋ New chat</button></div><div class="panel"><div class="chatbox" id="chatbox"></div><div class="composer"><textarea id="prompt" placeholder="Message NEXORA..."></textarea><button class="primary" id="send">Send ↑</button></div><div class="note" style="margin-top:8px">Messages are cloud-saved. Until an AI provider is connected, replies are clearly marked as starter responses.</div></div><div class="sectionhead"><h2>Recent chats</h2></div><div class="list" id="chatList"></div></section>
-<section id="page-agents" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>AI Agents</h2><span class="muted">6 task workspaces</span></div><div class="agentlist" id="agentlist"></div><p class="note" style="margin-top:12px">Specialist agent execution and external tools are part of the next stage.</p></section>
-<section id="page-memory" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Personal Memory</h2></div><div class="panel"><p class="note">This note is saved securely to your account and restored after login on another device.</p><textarea class="field" id="memorytext" rows="8" placeholder="Preferences, ongoing projects, learning goals..."></textarea><div class="row"><button class="primary" onclick="saveMemory()">Save cloud memory</button><span class="muted" id="memoryStatus"></span></div></div></section>
+<section id="page-studio" class="hidden">
+<div class="hero"><div class="eyebrow">NEXORA STUDIO</div><h2>Your AI workbench.</h2><p>Chat, specialist workspaces, personal memory and notes — all in one dedicated studio.</p></div>
+<div class="sectionhead" style="margin-top:0"><h2>Studio Workspace</h2><span class="muted">Choose what to work on</span></div>
+<div class="grid">
+<button class="card" onclick="go('chat')"><div class="ico">✧</div><h3>AI Chat</h3><p>Start a conversation with NEXORA.</p></button>
+<button class="card" onclick="go('agents')"><div class="ico">◈</div><h3>AI Agents</h3><p>Open task-focused workspaces.</p></button>
+<button class="card" onclick="go('memory')"><div class="ico">▤</div><h3>Memory</h3><p>Manage your saved preferences.</p></button>
+<button class="card" onclick="go('pdf')"><div class="ico">▤</div><h3>PDF Studio</h3><p>Preview, extract text, summarize and ask questions.</p></button>
+<button class="card" onclick="go('image')"><div class="ico">▧</div><h3>Image Studio</h3><p>Preview, ask AI about images and extract English text.</p></button>
+<button class="card" onclick="go('files')"><div class="ico">▧</div><h3>Quick Notes</h3><p>Keep notes on this device.</p></button>
+<button class="card" onclick="go('settings')"><div class="ico">⚙</div><h3>Settings</h3><p>Account, connection and backup.</p></button>
+</div><p class="note" style="margin-top:16px">Note: some specialist tools are currently workspaces/prompts, not autonomous agents yet.</p></section>
+<section id="page-chat" class="hidden"><div class="sectionhead" style="margin-top:0"><div><h2>AI Chat</h2><div class="muted" id="chatStatus">Cloud chat • Secure AI backend</div></div><button class="secondary" onclick="newChat()">＋ New chat</button></div><div class="panel"><div class="chatbox" id="chatbox"></div><div class="composer"><textarea id="prompt" placeholder="Message NEXORA..."></textarea><button class="secondary" id="voiceBtn" type="button" title="Speak your message">🎙️</button><button class="primary" id="send">Send ↑</button></div><div class="row" style="justify-content:flex-start;margin-top:8px;gap:8px"><label class="muted" for="voiceLang">Voice:</label><select id="voiceLang" class="secondary" aria-label="Voice language"><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select><button class="secondary" id="voiceStopBtn" type="button" disabled>Stop</button><button class="secondary" id="speechStopBtn" type="button">Stop audio</button><span class="note" id="voiceStatus">Voice input is available in the Android app.</span></div><div class="note" style="margin-top:8px">Voice recognition uses your device speech service. Recognized text is added to the message box; it is sent to AI only when you press Send. AI replies run through a protected server endpoint.</div></div><div class="sectionhead"><h2>Recent chats</h2></div><div class="list" id="chatList"></div></section>
+<section id="page-agents" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>AI Agents</h2><span class="muted">7 task workspaces</span></div><div class="agentlist" id="agentlist"></div><p class="note" style="margin-top:12px">Each workspace now sends its own task-specific instructions to the secure AI endpoint. External tools and autonomous actions are not yet enabled.</p></section>
+<section id="page-memory" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Personal Memory</h2></div><div class="panel"><p class="note">This note is saved securely to your account and restored after login on another device.</p><textarea class="field" id="memorytext" rows="8" placeholder="Preferences, ongoing projects, learning goals..."></textarea><div class="row"><div class="row"><button class="primary" onclick="saveMemory()">Save cloud memory</button><button class="secondary" onclick="deleteMemory()">Delete memory</button></div><span class="muted" id="memoryStatus"></span></div></div></section>
+<section id="page-pdf" class="hidden">
+<div class="sectionhead" style="margin-top:0"><div><h2>PDF Studio</h2><div class="muted">Private, temporary in-browser document processing</div></div></div>
+<div class="panel">
+<label class="muted" for="pdfFile">Choose a PDF (maximum 15 MB, up to 50 pages)</label>
+<input class="field" id="pdfFile" type="file" accept="application/pdf,.pdf">
+<p class="note" id="pdfStatus">Your selected PDF is processed in this browser. Extracted text is sent to the AI only when you request a summary or ask a question.</p>
+<iframe id="pdfPreview" class="hidden" title="PDF preview" style="width:100%;height:360px;border:1px solid var(--line);border-radius:12px;background:white"></iframe>
+<div class="row" style="margin:12px 0"><button class="secondary" id="extractPdf" type="button">Extract text</button><button class="primary" id="summarizePdf" type="button">AI summary</button></div>
+<label class="muted" for="pdfQuestion">Ask a question about this PDF</label>
+<textarea class="field" id="pdfQuestion" rows="2" placeholder="What are the key points in this document?"></textarea>
+<button class="primary" id="askPdf" type="button">Ask NEXORA</button>
+<label class="muted" for="pdfText" style="display:block;margin-top:16px">Extracted text</label>
+<textarea class="field" id="pdfText" rows="10" readonly placeholder="Extracted PDF text will appear here..."></textarea>
+<div class="panel hidden" id="pdfAnswer" style="margin-top:12px;white-space:pre-wrap"></div>
+</div></section>
+<section id="page-image" class="hidden">
+<div class="sectionhead" style="margin-top:0"><div><h2>Image Studio</h2><div class="muted">Image understanding and English OCR</div></div></div>
+<div class="panel">
+<label class="muted" for="imageFile">Choose an image (PNG, JPG or WebP • maximum 5 MB)</label>
+<input class="field" id="imageFile" type="file" accept="image/png,image/jpeg,image/webp">
+<p class="note" id="imageStatus">Images are processed only when you request analysis or OCR. The selected image is not saved to cloud storage.</p>
+<img id="imagePreview" class="hidden" alt="Selected image preview" style="display:block;max-width:100%;max-height:360px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:12px auto">
+<label class="muted" for="imageQuestion">What should NEXORA inspect?</label>
+<textarea class="field" id="imageQuestion" rows="2" placeholder="Describe this image and identify its important details..."></textarea>
+<div class="row"><button class="primary" id="analyzeImage" type="button">Analyze image</button><button class="secondary" id="ocrImage" type="button">Extract English text (OCR)</button></div>
+<label class="muted" for="imageText" style="display:block;margin-top:16px">OCR result</label>
+<textarea class="field" id="imageText" rows="7" readonly placeholder="Recognized text will appear here..."></textarea>
+<div class="panel hidden" id="imageAnswer" style="margin-top:12px;white-space:pre-wrap"></div>
+<p class="note">Current OCR language: English. Hindi OCR is not enabled yet. Image analysis requires a configured multimodal AI provider.</p>
+</div></section>
 <section id="page-files" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Quick Notes</h2></div><div class="panel"><textarea class="field" id="notes" rows="9" placeholder="Write notes on this device..."></textarea><button class="primary" onclick="saveNotes()">Save notes</button><p class="note" style="margin-top:10px">Quick notes are currently stored in this browser. Cloud file storage will be added later.</p></div></section>
-<section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI model: not connected yet. No AI provider key is stored in this public website. Next stage will use a secure server-side function.</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
+<section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI requests Gemini के secure server function से जाएँगी। API key सिर्फ Supabase Secrets में रहेगी, वेबसाइट/GitHub में नहीं।</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
 </main></div>
-<div class="mobilebar"><button onclick="go('home')"><span>⌂</span>Home</button><button onclick="go('chat')"><span>✧</span>Chat</button><button onclick="go('agents')"><span>◈</span>Agents</button><button onclick="go('memory')"><span>▤</span>Memory</button><button onclick="go('settings')"><span>⚙</span>Settings</button></div><div class="toast" id="toast"></div>
+<div class="mobilebar"><button onclick="go('home')"><span>⌂</span>Home</button><button onclick="go('studio')"><span>✧</span>Studio</button></div><div class="toast" id="toast"></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 const SUPABASE_URL='https://qzbjmrvpkfxseiinmupg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_imuZxiI4SsrCOorjZ9XHRA_hO_AhHjw';
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const $=id=>document.getElementById(id);let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
-const agents=[['Research','⌕','Research questions, source checklists and structured briefs.'],['Coding','⌘','App architecture, code review, debugging plans and tests.'],['Study','▣','Simple explanations, revision notes, quizzes and practice.'],['Creative','✿','Original stories, scripts, captions and content concepts.'],['Automation','⟳','Repeatable workflows and task breakdowns.'],['Project Manager','◈','Milestones, priorities, risks and progress tracking.']];
-$('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2400)}
-function authMessage(s,error=false){$('authMessage').textContent=s;$('authMessage').className=error?'danger':'note'}
-$('authToggle').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your NEXORA account':'Welcome back';$('authSubmit').textContent=isSignup?'Create account':'Sign in';$('authToggle').textContent=isSignup?'I already have an account':'Create a new account';$('authHint').textContent=isSignup?'Use an email address you can access. Email verification may be required.':'Sign in to access your private chats and memory.';authMessage('')};
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authSubmit').disabled=true;authMessage('Connecting securely...');try{const email=$('email').value.trim(),password=$('password').value;const result=isSignup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(isSignup&&!result.data.session){authMessage('Account created. Check your email to verify it, then sign in.');return}authMessage('Success. Loading your workspace...');}catch(err){authMessage(err.message||'Authentication failed.',true)}finally{$('authSubmit').disabled=false}});
-async function init(){const {data:{session}}=await sb.auth.getSession();if(session?.user)await enterApp(session.user);sb.auth.onAuthStateChange(async(event,session)=>{if(session?.user&&!user)await enterApp(session.user);else if(!session){user=null;$('authwall').classList.remove('hidden')}})}
-async function enterApp(u){user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);await Promise.all([loadConversations(),loadMemory()]);go('home')}
+const $=id=>document.getElementById(id);
+let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
+let authMode='email',phoneOtpSent=false,enteringUserId=null,activeAgent='Chat';
+const agents=[
+ ['Research','⌕','Research questions, evidence checks and structured briefs.'],
+ ['Coding','⌘','Code explanation, debugging, architecture and tests.'],
+ ['Writing','✎','Draft, rewrite, edit and structure written content.'],
+ ['Study','▣','Simple explanations, revision notes, quizzes and practice.'],
+ ['Creative','✿','Original stories, scripts and content concepts.'],
+ ['Automation','⟳','Design repeatable workflows and task plans.'],
+ ['Project Manager','◈','Organize milestones, tasks and project updates.']
+];
+const agentSystems={
+ Chat:'You are NEXORA Chat, a general-purpose assistant. Answer the user's request directly, accurately and in their language. Ask only essential clarifying questions. Never claim an action you did not perform.',
+ Research:'You are NEXORA Research Agent. Treat the user request as a research task. Separate established facts, assumptions and unknowns. Provide a concise executive summary, key findings, evidence or source-checking needs, limitations, and next steps. Never invent sources, citations, statistics or live research.',
+ Coding:'You are NEXORA Coding Agent. Work like a careful software engineer. First clarify the goal and constraints from the supplied context, then provide a diagnosis, implementation approach, code where requested, and relevant tests. Explain risks and never claim code was run unless execution evidence is supplied.',
+ Writing:'You are NEXORA Writing Agent. Produce clear, audience-appropriate writing in the requested format and tone. Preserve the user's meaning, improve structure and grammar, and provide a ready-to-use draft when asked. Do not invent personal facts or claims.',
+ Study:'You are NEXORA Study Agent. Teach step by step at the learner's demonstrated level. Use simple explanations, examples, short notes and a quick practice question. Do not assume mastery without evidence.',
+ Creative:'You are NEXORA Creative Agent. Generate original concepts and creative drafts that follow the user's constraints. Make the output coherent, specific and usable.',
+ Automation:'You are NEXORA Workflow Agent. Convert the request into a practical workflow with prerequisites, ordered steps, expected outputs, failure handling and verification. Do not imply background execution.',
+ 'Project Manager':'You are NEXORA Project Manager. Turn goals into milestones, tasks, dependencies, acceptance criteria, risks and a status report. Distinguish planned work from completed work.'
+};
+function toast(message){const el=$('toast');el.textContent=message;el.style.display='block';clearTimeout(window.__nexoraToastTimer);window.__nexoraToastTimer=setTimeout(()=>{el.style.display='none'},2800)}
+function authMessage(message,isError=false){const el=$('authMessage');el.textContent=message;el.className=isError?'danger':'note'}
+function refreshAuthMode(){
+ const phone=authMode==='phone';
+ $('emailFields').classList.toggle('hidden',phone);
+ $('phoneFields').classList.toggle('hidden',!phone);
+ $('email').required=!phone;$('password').required=!phone;$('password').minLength=isSignup?8:1;$('password').placeholder=isSignup?'At least 8 characters':'Enter your password';
+ $('phone').required=phone;$('phoneOtp').required=phone&&phoneOtpSent;
+ $('phoneOtp').classList.toggle('hidden',!phone||!phoneOtpSent);
+ $('otpLabel').classList.toggle('hidden',!phone||!phoneOtpSent);
+ $('authSubmit').textContent=phone?(phoneOtpSent?'Verify OTP':'Send SMS OTP'):(isSignup?'Create account':'Sign in');
+ $('emailMode').classList.toggle('primary',!phone);
+ $('phoneMode').classList.toggle('primary',phone);
+ $('authHint').textContent=phone?'Enter your mobile number with country code. We will send a one-time code.':(isSignup?'Use an email address you can access. Email verification may be required.':'Sign in to access your private chats and memory.');
+}
+$('emailMode').onclick=()=>{authMode='email';phoneOtpSent=false;refreshAuthMode();authMessage('')};
+$('phoneMode').onclick=()=>{authMode='phone';phoneOtpSent=false;refreshAuthMode();authMessage('')};
+$('authToggle').onclick=()=>{isSignup=!isSignup;phoneOtpSent=false;$('authTitle').textContent=isSignup?'Create your NEXORA account':'Welcome back';$('authToggle').textContent=isSignup?'I already have an account':'Create a new account';refreshAuthMode();authMessage('')};
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();$('authSubmit').disabled=true;authMessage('Connecting securely...');
+ try{
+  if(authMode==='phone'){
+   let phone=$('phone').value.trim().replace(/[\s()-]/g,'');
+   if(/^\d{10}$/.test(phone))phone='+91'+phone;
+   if(!/^\+[1-9]\d{7,14}$/.test(phone))throw new Error('Enter a valid number with country code, e.g. +91 9876543210.');
+   if(!phoneOtpSent){
+    const {error}=await sb.auth.signInWithOtp({phone,options:{shouldCreateUser:isSignup}});
+    if(error)throw error;
+    phoneOtpSent=true;refreshAuthMode();authMessage('SMS OTP sent. Check your messages and enter the 6-digit code.');return;
+   }
+   const token=$('phoneOtp').value.trim();
+   if(!/^\d{6}$/.test(token))throw new Error('Enter the 6-digit OTP.');
+   const {data,error}=await sb.auth.verifyOtp({phone,token,type:'sms'});
+   if(error)throw error;
+   if(data.session?.user){authMessage('Phone verified. Opening NEXORA...');await enterApp(data.session.user)}
+   else throw new Error('OTP verified but no login session was returned.');
+  }else{
+   const email=$('email').value.trim(),password=$('password').value;
+   const result=isSignup
+    ?await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://projectmy929-commits.github.io/NEXORA/'}})
+    :await sb.auth.signInWithPassword({email,password});
+   if(result.error)throw result.error;
+   if(isSignup&&!result.data.session){authMessage('Account created. Check your email to verify it, then sign in.');return}
+   if(result.data.session?.user){authMessage('Login successful. Opening workspace...');await enterApp(result.data.session.user)}
+  }
+ }catch(err){authMessage(err.message||'Authentication failed.',true)}
+ finally{$('authSubmit').disabled=false}
+});
+refreshAuthMode();
+async function init(){const {data:{session},error}=await sb.auth.getSession();if(error)authMessage('Session check failed: '+error.message,true);if(session?.user)await enterApp(session.user);sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!user){const u=session.user;queueMicrotask(()=>enterApp(u))}else if(!session){user=null;enteringUserId=null;$('authwall').classList.remove('hidden')}})}
+async function enterApp(u){if(enteringUserId===u.id&&user?.id===u.id)return;enteringUserId=u.id;user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);$('chatStatus').textContent='Loading your cloud workspace...';try{await Promise.all([loadConversations(),loadMemory()]);go('home');$('chatStatus').textContent='Cloud chat • Secure AI backend'}catch(err){toast('Workspace loading issue: '+(err.message||err));go('home')}finally{enteringUserId=null}}
 async function signOut(){await sb.auth.signOut();user=null;activeConversation=null;$('authwall').classList.remove('hidden');toast('Signed out')}
-function go(page){active=page;document.querySelectorAll('[id^=page-]').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='chat'){renderMessages();renderChatList()}if(page==='memory')loadMemory();if(page==='files')$('notes').value=localStorage.getItem('nexora_notes')||'';window.scrollTo(0,0)}
+function go(page){active=page;if(page==='chat'){activeAgent='Chat';$('prompt').placeholder='Message NEXORA...';$('chatStatus').textContent='Chat Agent • General assistance'}document.querySelectorAll('[id^=page-]').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='chat'){renderMessages();renderChatList()}if(page==='memory')loadMemory();if(page==='files')$('notes').value=localStorage.getItem('nexora_notes')||'';window.scrollTo(0,0)}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 async function loadConversations(){const {data,error}=await sb.from('nexora_conversations').select('*').order('updated_at',{ascending:false}).limit(30);if(error){toast('Could not load chats: '+error.message);return}conversations=data||[];if(conversations.length){activeConversation=conversations[0].id;await loadMessages()}else{activeConversation=null;messages=[]}}
 async function loadMessages(){if(!activeConversation){messages=[];renderMessages();return}const {data,error}=await sb.from('nexora_messages').select('id,role,content,created_at').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(200);if(error){toast(error.message);return}messages=data||[];renderMessages()}
 async function newChat(){const {data,error}=await sb.from('nexora_conversations').insert({title:'New conversation'}).select().single();if(error){toast(error.message);return}conversations.unshift(data);activeConversation=data.id;messages=[];go('chat');renderChatList()}
-function renderMessages(){const box=$('chatbox');box.innerHTML='';if(!messages.length){const d=document.createElement('div');d.className='msg ai';d.textContent='नमस्ते! NEXORA Chat तैयार है। तुम्हारे messages cloud में save होंगे। AI model अभी connect नहीं है, इसलिए फिलहाल starter response मिलेगा।';box.append(d);return}for(const m of messages){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'user':'ai');const sm=document.createElement('small');sm.textContent=m.role==='user'?'YOU':'NEXORA • STARTER';d.append(sm,document.createTextNode(m.content));box.append(d)}box.scrollTop=box.scrollHeight}
+function renderMessages(){const box=$('chatbox');box.innerHTML='';if(!messages.length){const d=document.createElement('div');d.className='msg ai';d.textContent='नमस्ते! मैं NEXORA हूँ। अपना सवाल लिखो—मैं AI से जवाब लाने की कोशिश करूँगा।';box.append(d);return}for(const m of messages){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'user':'ai');const sm=document.createElement('small');sm.textContent=m.role==='user'?'YOU':'NEXORA • AI';const body=document.createElement('div');body.textContent=m.content;d.append(sm,body);if(m.role==='assistant'){const listen=document.createElement('button');listen.type='button';listen.className='secondary';listen.textContent='🔊 सुनें';listen.style.marginTop='8px';listen.onclick=()=>{if(window.NexoraVoice?.speak)window.NexoraVoice.speak(m.content,$('voiceLang')?.value||'hi-IN');else toast('Voice playback केवल Android app में उपलब्ध है।')};d.append(listen)}box.append(d)}box.scrollTop=box.scrollHeight}
 function renderChatList(){const el=$('chatList');el.innerHTML='';for(const c of conversations){const b=document.createElement('button');b.textContent=c.title||'New conversation';b.onclick=async()=>{activeConversation=c.id;await loadMessages()};el.append(b)}}
-function starterReply(text){const t=text.toLowerCase();if(/hello|hi|namaste|नमस्ते/.test(t))return'नमस्ते! बताओ, आज किस काम में मदद चाहिए? यह शुरुआती offline reply है; generative AI अभी connected नहीं है।';if(/nexora|app|application|ऐप/.test(t))return'NEXORA roadmap: सुरक्षित AI backend, chat history, personal memory, फिर specialist tools. तुम्हारा message cloud में save हो गया है।';if(/study|पढ़|समझाओ|exam|परीक्षा/.test(t))return'पढ़ाई में मदद के लिए topic भेजो। अभी यह starter response है; वास्तविक AI tutor अगली integration में आएगा।';return'तुम्हारा message सुरक्षित रूप से save हो गया है। वास्तविक AI-generated उत्तर के लिए अगले चरण में server-side AI provider जोड़ना बाकी है।'};
-async function send(){const input=$('prompt'),text=input.value.trim();if(!text)return;if(!activeConversation){await newChat();if(!activeConversation)return}input.value='';const title=conversations.find(c=>c.id===activeConversation)?.title;if(title==='New conversation'){await sb.from('nexora_conversations').update({title:text.slice(0,60),updated_at:new Date().toISOString()}).eq('id',activeConversation);const c=conversations.find(c=>c.id===activeConversation);if(c)c.title=text.slice(0,60)}
-const userMsg={conversation_id:activeConversation,role:'user',content:text};const {error}=await sb.from('nexora_messages').insert(userMsg);if(error){toast('Message save failed: '+error.message);return}
-const reply=starterReply(text);const {error:replyError}=await sb.from('nexora_messages').insert({conversation_id:activeConversation,role:'assistant',content:reply});if(replyError){toast('Reply save failed: '+replyError.message);return}
-await sb.from('nexora_conversations').update({updated_at:new Date().toISOString()}).eq('id',activeConversation);await loadConversations();await loadMessages();renderChatList()}
-$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+async function send(){
+ const input=$('prompt'),text=input.value.trim();if(!text)return;
+ if(!activeConversation){await newChat();if(!activeConversation)return}
+ input.value='';$('send').disabled=true;$('chatStatus').textContent='NEXORA AI is thinking...';
+ const title=conversations.find(c=>c.id===activeConversation)?.title;
+ if(title==='New conversation'){
+  await sb.from('nexora_conversations').update({title:text.slice(0,60),updated_at:new Date().toISOString()}).eq('id',activeConversation);
+  const c=conversations.find(c=>c.id===activeConversation);if(c)c.title=text.slice(0,60)
+ }
+ const {error}=await sb.from('nexora_messages').insert({conversation_id:activeConversation,role:'user',content:text});
+ if(error){toast('Message save failed: '+error.message);$('send').disabled=false;$('chatStatus').textContent='Cloud chat • Secure AI backend';return}
+ messages.push({role:'user',content:text});renderMessages();
+ try{
+  const context=messages.slice(-20).map(m=>({role:m.role,content:m.content}));
+  const {data,error:aiError}=await sb.functions.invoke('nexora-chat',{body:{messages:context,system:agentSystems[activeAgent]||agentSystems.Chat}});
+  if(aiError)throw aiError;
+  if(data?.error)throw new Error(data.message||data.error);
+  const reply=data?.reply;
+  if(typeof reply!=='string'||!reply.trim())throw new Error('AI returned an empty response.');
+  const {error:replyError}=await sb.from('nexora_messages').insert({conversation_id:activeConversation,role:'assistant',content:reply});
+  if(replyError)throw replyError;
+  messages.push({role:'assistant',content:reply});renderMessages();
+  $('chatStatus').textContent='Connected • '+(data.model||'AI model');
+ }catch(err){
+  const message=err?.message||'AI request failed.';
+  const friendly=message.includes('AI_PROVIDER_NOT_CONFIGURED')||message.includes('not been configured')||message.includes('Gemini API key')
+   ?'NEXORA का AI सर्वर तैयार है। Gemini API key अभी Supabase में सुरक्षित रूप से जोड़नी बाकी है।'
+   :'AI connection error: '+message;
+  toast(friendly);$('chatStatus').textContent='AI setup required';
+  messages.push({role:'assistant',content:friendly});renderMessages();
+ }finally{$('send').disabled=false}
+ await sb.from('nexora_conversations').update({updated_at:new Date().toISOString()}).eq('id',activeConversation);
+ await loadConversations();renderChatList();
+}
+$('voiceBtn').onclick=()=>{if(!window.NexoraVoice?.startListening){toast('Voice input केवल Android app में उपलब्ध है।');return}window.NexoraVoice.startListening($('voiceLang').value)};$('voiceStopBtn').onclick=()=>window.NexoraVoice?.stopListening();$('speechStopBtn').onclick=()=>window.NexoraVoice?.stopSpeaking();window.nexoraVoiceResult=text=>{const input=$('prompt');input.value=input.value?input.value+' '+text:text;input.focus();};window.nexoraVoiceStatus=message=>{$('voiceStatus').textContent=message;$('voiceStopBtn').disabled=!message.includes('सुन रहा')&&!message.includes('Listening')&&!message.includes('माइक्रोफोन शुरू')};$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 function renderAgents(){const el=$('agentlist');el.innerHTML='';agents.forEach(a=>{const b=document.createElement('button');b.className='agent';const strong=document.createElement('b');strong.textContent=a[1]+'　'+a[0];const span=document.createElement('span');span.textContent=a[2];b.append(strong,span);b.onclick=()=>openAgent(a[0]);el.append(b)})}
-function openAgent(name){go('chat');$('prompt').value='Act as my '+name+' Agent. Help me plan this task: ';$('prompt').focus();toast(name+' workspace selected')}
+function openAgent(name){activeAgent=agentSystems[name]?name:'Chat';go('chat');$('chatStatus').textContent=activeAgent+' Agent • Task-specific instructions active';$('prompt').value='';$('prompt').placeholder='Describe your '+activeAgent+' task...';$('prompt').focus();toast(activeAgent+' Agent selected')}
 async function loadMemory(){if(!user)return;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded'}
-async function saveMemory(){if(!user)return;const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content:$('memorytext').value,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
+async function saveMemory(){if(!user)return;const content=$('memorytext').value;if(content.length>20000){toast('Memory is too long. Keep it under 20,000 characters.');return}const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
+async function deleteMemory(){if(!user)return;if(!confirm('Delete your saved NEXORA memory from your account? This cannot be undone.'))return;const {error}=await sb.from('nexora_memories').delete().eq('user_id',user.id);if(error){toast('Memory delete failed: '+error.message);return}$('memorytext').value='';$('memoryStatus').textContent='Cloud memory deleted';toast('Saved memory deleted')}
+let selectedPdf=null,pdfObjectUrl=null,extractedPdfText='';
+async function extractPdf(){
+ if(!selectedPdf)throw new Error('पहले PDF चुनें।');
+ if(selectedPdf.size>15*1024*1024)throw new Error('PDF 15 MB से बड़ी है।');
+ $('pdfStatus').textContent='PDF text extraction चल रहा है...';
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+ const bytes=await selectedPdf.arrayBuffer();
+ const doc=await pdfjs.getDocument({data:bytes}).promise;
+ if(doc.numPages>50)throw new Error('इस शुरुआती version में अधिकतम 50 pages समर्थित हैं।');
+ const pages=[];
+ for(let n=1;n<=doc.numPages;n++){
+  const page=await doc.getPage(n),content=await page.getTextContent();
+  pages.push(content.items.map(item=>item.str||'').join(' '));
+ }
+ extractedPdfText=pages.join('\n\n').slice(0,50000);
+ $('pdfText').value=extractedPdfText;
+ $('pdfStatus').textContent='Extracted '+doc.numPages+' pages. Text limit: 50,000 characters.';
+ return extractedPdfText;
+}
+async function askPdf(task){
+ let text=extractedPdfText||$('pdfText').value.trim();
+ if(!text)text=await extractPdf();
+ const question=task==='summary'?'Summarize this PDF in clear sections: overview, key points, important facts and action items.':'Answer this question using only the supplied PDF text: '+$('pdfQuestion').value.trim();
+ if(task!=='summary'&&!$('pdfQuestion').value.trim())throw new Error('PDF के बारे में अपना सवाल लिखें।');
+ $('pdfAnswer').classList.remove('hidden');$('pdfAnswer').textContent='NEXORA is processing the document...';
+ try{
+  const {data,error}=await sb.functions.invoke('nexora-chat',{body:{messages:[{role:'user',content:question+'\n\nPDF TEXT:\n'+text}],system:'You are NEXORA PDF Analyst. Use only the provided document text. Clearly say when the answer is not present in the document. For summaries, organize the result into overview, key points, important details and limitations. Do not invent page references or facts.'}});
+  if(error)throw error;if(data?.error)throw new Error(data.message||data.error);
+  if(typeof data?.reply!=='string'||!data.reply.trim())throw new Error('AI returned an empty response.');
+  $('pdfAnswer').textContent=data.reply;
+ }catch(e){$('pdfAnswer').textContent='PDF AI error: '+(e.message||e);throw e}
+}
+$('pdfFile').addEventListener('change',e=>{
+ const file=e.target.files?.[0];selectedPdf=null;extractedPdfText='';$('pdfText').value='';$('pdfAnswer').classList.add('hidden');
+ if(pdfObjectUrl){URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=null}
+ if(!file){$('pdfPreview').classList.add('hidden');return}
+ if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){$('pdfStatus').textContent='Please choose a PDF file.';e.target.value='';return}
+ if(file.size>15*1024*1024){$('pdfStatus').textContent='PDF 15 MB से बड़ी है।';e.target.value='';return}
+ selectedPdf=file;pdfObjectUrl=URL.createObjectURL(file);$('pdfPreview').src=pdfObjectUrl;$('pdfPreview').classList.remove('hidden');$('pdfStatus').textContent=file.name+' selected • '+Math.ceil(file.size/1024)+' KB';
+});
+$('extractPdf').onclick=async()=>{try{await extractPdf();toast('PDF text extracted')}catch(e){$('pdfStatus').textContent=e.message||'PDF extraction failed';toast('PDF extraction failed')}};
+$('summarizePdf').onclick=async()=>{try{await askPdf('summary')}catch(e){toast(e.message||'PDF summary failed')}};
+$('askPdf').onclick=async()=>{try{await askPdf('question')}catch(e){toast(e.message||'PDF question failed')}};
+let selectedImage=null,imageDataUrl='';
+$('imageFile').addEventListener('change',e=>{
+ const file=e.target.files?.[0];selectedImage=null;imageDataUrl='';$('imageText').value='';$('imageAnswer').classList.add('hidden');$('imagePreview').classList.add('hidden');
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){ $('imageStatus').textContent='Only PNG, JPG and WebP images are supported.';e.target.value='';return}
+ if(file.size>5*1024*1024){$('imageStatus').textContent='Image 5 MB से बड़ी है।';e.target.value='';return}
+ selectedImage=file;const reader=new FileReader();
+ reader.onload=()=>{imageDataUrl=String(reader.result||'');$('imagePreview').src=imageDataUrl;$('imagePreview').classList.remove('hidden');$('imageStatus').textContent=file.name+' selected • '+Math.ceil(file.size/1024)+' KB'};
+ reader.onerror=()=>{$('imageStatus').textContent='Could not read this image.'};
+ reader.readAsDataURL(file);
+});
+async function analyzeImage(){
+ if(!selectedImage||!imageDataUrl)throw new Error('पहले image चुनें।');
+ const [meta,data]=imageDataUrl.split(',');
+ if(!data)throw new Error('Image data could not be read.');
+ $('imageAnswer').classList.remove('hidden');$('imageAnswer').textContent='NEXORA is analyzing the image...';
+ const question=$('imageQuestion').value.trim()||'Describe this image. Identify visible objects, text and important details without guessing uncertain facts.';
+ try{
+  const {data:result,error}=await sb.functions.invoke('nexora-chat',{body:{messages:[{role:'user',content:[{type:'text',text:question},{type:'image',source:{media_type:selectedImage.type,data}}]}],system:'You are NEXORA Image Analyst. Analyze the supplied image carefully. Describe only visible evidence, distinguish uncertain observations, and transcribe visible text when legible. Do not infer private identity or sensitive traits.'}});
+  if(error)throw error;if(result?.error)throw new Error(result.message||result.error);
+  if(typeof result?.reply!=='string'||!result.reply.trim())throw new Error('AI returned an empty response.');
+  $('imageAnswer').textContent=result.reply;
+ }catch(e){$('imageAnswer').textContent='Image analysis error: '+(e.message||e);throw e}
+}
+async function ocrImage(){
+ if(!selectedImage)throw new Error('पहले image चुनें।');
+ $('imageStatus').textContent='English OCR चल रहा है...';
+ const Tesseract=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js');
+ const result=await Tesseract.recognize(imageDataUrl,'eng',{logger:m=>{if(m.status)$('imageStatus').textContent='OCR: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'')}});
+ $('imageText').value=result.data.text||'No readable English text found.';
+ $('imageStatus').textContent='OCR completed. Language: English.';
+}
+$('analyzeImage').onclick=async()=>{try{await analyzeImage()}catch(e){toast(e.message||'Image analysis failed')}};
+$('ocrImage').onclick=async()=>{try{await ocrImage()}catch(e){$('imageStatus').textContent=e.message||'OCR failed';toast('OCR failed')}};
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
+Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf,analyzeImage,ocrImage});
 renderAgents();init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
