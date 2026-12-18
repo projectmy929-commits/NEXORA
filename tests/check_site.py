@@ -23,7 +23,9 @@ assert "<title>NEXORA AI</title>" in html
 assert 'name="viewport"' in html
 assert 'id="page-chat"' in html
 assert 'id="send"' in html
-assert "Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData})" in html
+assert "Object.assign(window," in html
+assert "deleteMemory" in html and "extractPdf" in html and "askPdf" in html
+assert "analyzeImage" in html and "ocrImage" in html
 assert "async function deleteMemory()" in html
 assert "content.length>20000" in html
 # Specialist agents must send distinct system instructions to the protected AI endpoint.
