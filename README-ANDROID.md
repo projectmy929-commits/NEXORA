@@ -37,3 +37,16 @@ The Android workflow builds an unsigned AAB when no signing secrets are configur
 Do not commit a keystore or passwords to the repository or paste them into chat. The workflow validates that all four values are present, checks the keystore and alias, builds the release bundle, and verifies the signed AAB with `jarsigner`. If only some secrets are set, the workflow fails clearly rather than silently producing an unsigned artifact.
 
 A Play Store release additionally requires the correct upload key, Play Console setup by an authorized adult account holder, privacy/data-safety declarations, and real-device QA.
+
+
+## Voice and document/image upload
+
+- Android now requests `RECORD_AUDIO` only when the user taps the microphone control.
+- Speech-to-text uses the Android speech recognition service with Hindi (`hi-IN`) and English (India, `en-IN`) options. Recognized text is inserted into the chat box and is not sent until the user taps **Send**.
+- AI replies can be read aloud using Android Text-to-Speech. Voice input and playback stop when the app moves to the background.
+- The Android WebView now implements the file chooser used by PDF and image file inputs. It does not request camera access.
+- Speech recognition availability and language packs depend on the Android device's installed speech services. The permission dialog, recognition, playback and file picker still require real-device QA.
+
+## Current validation boundary
+
+A successful GitHub Actions build confirms compilation and artifact generation, not microphone hardware, speech-service availability, login/OTP delivery, live AI responses, or PDF/image processing on a physical phone. Those require a signed-in test account, configured service credentials/providers and real-device testing.
