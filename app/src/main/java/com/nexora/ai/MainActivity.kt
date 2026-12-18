@@ -66,7 +66,7 @@ class MainActivity : Activity() {
                     request: WebResourceRequest?
                 ): Boolean {
                     val uri = request?.url ?: return false
-                    if (uri.scheme == "https" && uri.host == TRUSTED_HOST) return false
+                    if (uri.scheme == "https" && uri.host == TRUSTED_HOST && (uri.path == "/NEXORA" || uri.path?.startsWith("/NEXORA/") == true)) return false
                     if (uri.scheme == "https" || uri.scheme == "http") {
                         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
                     }
@@ -284,6 +284,12 @@ class MainActivity : Activity() {
         } else {
             super.onBackPressed()
         }
+    }
+
+    override fun onPause() {
+        speechRecognizer?.cancel()
+        textToSpeech?.stop()
+        super.onPause()
     }
 
     override fun onDestroy() {
