@@ -23,7 +23,10 @@ assert "<title>NEXORA AI</title>" in html
 assert 'name="viewport"' in html
 assert 'id="page-chat"' in html
 assert 'id="send"' in html
-assert "Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,saveNotes,exportData})" in html
+assert "Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData})" in html
+assert "async function deleteMemory()" in html
+assert "content.length>20000" in html
+assert 'onclick="deleteMemory()"' in html
 assert "nexora-shell-v9" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
 for ref in parser.refs:
