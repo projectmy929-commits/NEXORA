@@ -1,7 +1,7 @@
 name: NEXORA Android APK
 on:
   push:
-    branches: [android-apk-build]
+    branches: [main, android-apk-build]
   pull_request:
     branches: [main]
   workflow_dispatch:
