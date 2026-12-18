@@ -1,4 +1,4 @@
-name: NEXORA Android APK
+name: NEXORA Android Builds
 on:
   push:
     branches: [main, android-apk-build]
@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build-debug-apk:
+  build-android:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -28,12 +28,19 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build debug APK and release AAB
+        run: gradle assembleDebug bundleRelease --no-daemon --stacktrace
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: NEXORA-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload release AAB (unsigned until Play signing is configured)
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-release-aab
+          path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
