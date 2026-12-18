@@ -26,6 +26,13 @@ assert 'id="send"' in html
 assert "Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData})" in html
 assert "async function deleteMemory()" in html
 assert "content.length>20000" in html
+# Specialist agents must send distinct system instructions to the protected AI endpoint.
+assert "const agentSystems={" in html
+for agent in ("Chat", "Research", "Coding", "Writing", "Study"):
+    assert agent in html, f"Missing specialist agent: {agent}"
+assert "system:agentSystems[activeAgent]||agentSystems.Chat" in html
+assert "Task-specific instructions active" in html
+assert "7 task workspaces" in html
 assert 'onclick="deleteMemory()"' in html
 assert "nexora-shell-v9" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
