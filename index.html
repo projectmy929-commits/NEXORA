@@ -24,6 +24,7 @@
 <button class="card" onclick="go('agents')"><div class="ico">◈</div><h3>AI Agents</h3><p>Open task-focused workspaces.</p></button>
 <button class="card" onclick="go('memory')"><div class="ico">▤</div><h3>Memory</h3><p>Manage your saved preferences.</p></button>
 <button class="card" onclick="go('pdf')"><div class="ico">▤</div><h3>PDF Studio</h3><p>Preview, extract text, summarize and ask questions.</p></button>
+<button class="card" onclick="go('image')"><div class="ico">▧</div><h3>Image Studio</h3><p>Preview, ask AI about images and extract English text.</p></button>
 <button class="card" onclick="go('files')"><div class="ico">▧</div><h3>Quick Notes</h3><p>Keep notes on this device.</p></button>
 <button class="card" onclick="go('settings')"><div class="ico">⚙</div><h3>Settings</h3><p>Account, connection and backup.</p></button>
 </div><p class="note" style="margin-top:16px">Note: some specialist tools are currently workspaces/prompts, not autonomous agents yet.</p></section>
@@ -44,6 +45,21 @@
 <label class="muted" for="pdfText" style="display:block;margin-top:16px">Extracted text</label>
 <textarea class="field" id="pdfText" rows="10" readonly placeholder="Extracted PDF text will appear here..."></textarea>
 <div class="panel hidden" id="pdfAnswer" style="margin-top:12px;white-space:pre-wrap"></div>
+</div></section>
+<section id="page-image" class="hidden">
+<div class="sectionhead" style="margin-top:0"><div><h2>Image Studio</h2><div class="muted">Image understanding and English OCR</div></div></div>
+<div class="panel">
+<label class="muted" for="imageFile">Choose an image (PNG, JPG or WebP • maximum 5 MB)</label>
+<input class="field" id="imageFile" type="file" accept="image/png,image/jpeg,image/webp">
+<p class="note" id="imageStatus">Images are processed only when you request analysis or OCR. The selected image is not saved to cloud storage.</p>
+<img id="imagePreview" class="hidden" alt="Selected image preview" style="display:block;max-width:100%;max-height:360px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:12px auto">
+<label class="muted" for="imageQuestion">What should NEXORA inspect?</label>
+<textarea class="field" id="imageQuestion" rows="2" placeholder="Describe this image and identify its important details..."></textarea>
+<div class="row"><button class="primary" id="analyzeImage" type="button">Analyze image</button><button class="secondary" id="ocrImage" type="button">Extract English text (OCR)</button></div>
+<label class="muted" for="imageText" style="display:block;margin-top:16px">OCR result</label>
+<textarea class="field" id="imageText" rows="7" readonly placeholder="Recognized text will appear here..."></textarea>
+<div class="panel hidden" id="imageAnswer" style="margin-top:12px;white-space:pre-wrap"></div>
+<p class="note">Current OCR language: English. Hindi OCR is not enabled yet. Image analysis requires a configured multimodal AI provider.</p>
 </div></section>
 <section id="page-files" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Quick Notes</h2></div><div class="panel"><textarea class="field" id="notes" rows="9" placeholder="Write notes on this device..."></textarea><button class="primary" onclick="saveNotes()">Save notes</button><p class="note" style="margin-top:10px">Quick notes are currently stored in this browser. Cloud file storage will be added later.</p></div></section>
 <section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI requests Gemini के secure server function से जाएँगी। API key सिर्फ Supabase Secrets में रहेगी, वेबसाइट/GitHub में नहीं।</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
@@ -219,9 +235,43 @@ $('pdfFile').addEventListener('change',e=>{
 $('extractPdf').onclick=async()=>{try{await extractPdf();toast('PDF text extracted')}catch(e){$('pdfStatus').textContent=e.message||'PDF extraction failed';toast('PDF extraction failed')}};
 $('summarizePdf').onclick=async()=>{try{await askPdf('summary')}catch(e){toast(e.message||'PDF summary failed')}};
 $('askPdf').onclick=async()=>{try{await askPdf('question')}catch(e){toast(e.message||'PDF question failed')}};
+let selectedImage=null,imageDataUrl='';
+$('imageFile').addEventListener('change',e=>{
+ const file=e.target.files?.[0];selectedImage=null;imageDataUrl='';$('imageText').value='';$('imageAnswer').classList.add('hidden');$('imagePreview').classList.add('hidden');
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){ $('imageStatus').textContent='Only PNG, JPG and WebP images are supported.';e.target.value='';return}
+ if(file.size>5*1024*1024){$('imageStatus').textContent='Image 5 MB से बड़ी है।';e.target.value='';return}
+ selectedImage=file;const reader=new FileReader();
+ reader.onload=()=>{imageDataUrl=String(reader.result||'');$('imagePreview').src=imageDataUrl;$('imagePreview').classList.remove('hidden');$('imageStatus').textContent=file.name+' selected • '+Math.ceil(file.size/1024)+' KB'};
+ reader.onerror=()=>{$('imageStatus').textContent='Could not read this image.'};
+ reader.readAsDataURL(file);
+});
+async function analyzeImage(){
+ if(!selectedImage||!imageDataUrl)throw new Error('पहले image चुनें।');
+ const [meta,data]=imageDataUrl.split(',');
+ if(!data)throw new Error('Image data could not be read.');
+ $('imageAnswer').classList.remove('hidden');$('imageAnswer').textContent='NEXORA is analyzing the image...';
+ const question=$('imageQuestion').value.trim()||'Describe this image. Identify visible objects, text and important details without guessing uncertain facts.';
+ try{
+  const {data:result,error}=await sb.functions.invoke('nexora-chat',{body:{messages:[{role:'user',content:[{type:'text',text:question},{type:'image',source:{media_type:selectedImage.type,data}}]}],system:'You are NEXORA Image Analyst. Analyze the supplied image carefully. Describe only visible evidence, distinguish uncertain observations, and transcribe visible text when legible. Do not infer private identity or sensitive traits.'}});
+  if(error)throw error;if(result?.error)throw new Error(result.message||result.error);
+  if(typeof result?.reply!=='string'||!result.reply.trim())throw new Error('AI returned an empty response.');
+  $('imageAnswer').textContent=result.reply;
+ }catch(e){$('imageAnswer').textContent='Image analysis error: '+(e.message||e);throw e}
+}
+async function ocrImage(){
+ if(!selectedImage)throw new Error('पहले image चुनें।');
+ $('imageStatus').textContent='English OCR चल रहा है...';
+ const Tesseract=await import('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js');
+ const result=await Tesseract.recognize(imageDataUrl,'eng',{logger:m=>{if(m.status)$('imageStatus').textContent='OCR: '+m.status+(m.progress?' '+Math.round(m.progress*100)+'%':'')}});
+ $('imageText').value=result.data.text||'No readable English text found.';
+ $('imageStatus').textContent='OCR completed. Language: English.';
+}
+$('analyzeImage').onclick=async()=>{try{await analyzeImage()}catch(e){toast(e.message||'Image analysis failed')}};
+$('ocrImage').onclick=async()=>{try{await ocrImage()}catch(e){$('imageStatus').textContent=e.message||'OCR failed';toast('OCR failed')}};
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
-Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf});
+Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf,analyzeImage,ocrImage});
 renderAgents();init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
