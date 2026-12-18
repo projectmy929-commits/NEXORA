@@ -27,7 +27,7 @@
 <button class="card" onclick="go('settings')"><div class="ico">⚙</div><h3>Settings</h3><p>Account, connection and backup.</p></button>
 </div><p class="note" style="margin-top:16px">Note: some specialist tools are currently workspaces/prompts, not autonomous agents yet.</p></section>
 <section id="page-chat" class="hidden"><div class="sectionhead" style="margin-top:0"><div><h2>AI Chat</h2><div class="muted" id="chatStatus">Cloud chat • Secure AI backend</div></div><button class="secondary" onclick="newChat()">＋ New chat</button></div><div class="panel"><div class="chatbox" id="chatbox"></div><div class="composer"><textarea id="prompt" placeholder="Message NEXORA..."></textarea><button class="primary" id="send">Send ↑</button></div><div class="note" style="margin-top:8px">Messages are cloud-saved. AI replies run through a protected server endpoint.</div></div><div class="sectionhead"><h2>Recent chats</h2></div><div class="list" id="chatList"></div></section>
-<section id="page-agents" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>AI Agents</h2><span class="muted">6 task workspaces</span></div><div class="agentlist" id="agentlist"></div><p class="note" style="margin-top:12px">Specialist agent execution and external tools are part of the next stage.</p></section>
+<section id="page-agents" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>AI Agents</h2><span class="muted">7 task workspaces</span></div><div class="agentlist" id="agentlist"></div><p class="note" style="margin-top:12px">Each workspace now sends its own task-specific instructions to the secure AI endpoint. External tools and autonomous actions are not yet enabled.</p></section>
 <section id="page-memory" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Personal Memory</h2></div><div class="panel"><p class="note">This note is saved securely to your account and restored after login on another device.</p><textarea class="field" id="memorytext" rows="8" placeholder="Preferences, ongoing projects, learning goals..."></textarea><div class="row"><div class="row"><button class="primary" onclick="saveMemory()">Save cloud memory</button><button class="secondary" onclick="deleteMemory()">Delete memory</button></div><span class="muted" id="memoryStatus"></span></div></div></section>
 <section id="page-files" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Quick Notes</h2></div><div class="panel"><textarea class="field" id="notes" rows="9" placeholder="Write notes on this device..."></textarea><button class="primary" onclick="saveNotes()">Save notes</button><p class="note" style="margin-top:10px">Quick notes are currently stored in this browser. Cloud file storage will be added later.</p></div></section>
 <section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI requests Gemini के secure server function से जाएँगी। API key सिर्फ Supabase Secrets में रहेगी, वेबसाइट/GitHub में नहीं।</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
@@ -40,15 +40,26 @@ const SUPABASE_PUBLISHABLE_KEY='sb_publishable_imuZxiI4SsrCOorjZ9XHRA_hO_AhHjw';
 const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
-let authMode='email',phoneOtpSent=false,enteringUserId=null;
+let authMode='email',phoneOtpSent=false,enteringUserId=null,activeAgent='Chat';
 const agents=[
- ['Research','⌕','Research questions, source checklists and structured briefs.'],
- ['Coding','⌘','App architecture, code review, debugging plans and tests.'],
+ ['Research','⌕','Research questions, evidence checks and structured briefs.'],
+ ['Coding','⌘','Code explanation, debugging, architecture and tests.'],
+ ['Writing','✎','Draft, rewrite, edit and structure written content.'],
  ['Study','▣','Simple explanations, revision notes, quizzes and practice.'],
  ['Creative','✿','Original stories, scripts and content concepts.'],
  ['Automation','⟳','Design repeatable workflows and task plans.'],
  ['Project Manager','◈','Organize milestones, tasks and project updates.']
 ];
+const agentSystems={
+ Chat:'You are NEXORA Chat, a general-purpose assistant. Answer the user's request directly, accurately and in their language. Ask only essential clarifying questions. Never claim an action you did not perform.',
+ Research:'You are NEXORA Research Agent. Treat the user request as a research task. Separate established facts, assumptions and unknowns. Provide a concise executive summary, key findings, evidence or source-checking needs, limitations, and next steps. Never invent sources, citations, statistics or live research.',
+ Coding:'You are NEXORA Coding Agent. Work like a careful software engineer. First clarify the goal and constraints from the supplied context, then provide a diagnosis, implementation approach, code where requested, and relevant tests. Explain risks and never claim code was run unless execution evidence is supplied.',
+ Writing:'You are NEXORA Writing Agent. Produce clear, audience-appropriate writing in the requested format and tone. Preserve the user's meaning, improve structure and grammar, and provide a ready-to-use draft when asked. Do not invent personal facts or claims.',
+ Study:'You are NEXORA Study Agent. Teach step by step at the learner's demonstrated level. Use simple explanations, examples, short notes and a quick practice question. Do not assume mastery without evidence.',
+ Creative:'You are NEXORA Creative Agent. Generate original concepts and creative drafts that follow the user's constraints. Make the output coherent, specific and usable.',
+ Automation:'You are NEXORA Workflow Agent. Convert the request into a practical workflow with prerequisites, ordered steps, expected outputs, failure handling and verification. Do not imply background execution.',
+ 'Project Manager':'You are NEXORA Project Manager. Turn goals into milestones, tasks, dependencies, acceptance criteria, risks and a status report. Distinguish planned work from completed work.'
+};
 function toast(message){const el=$('toast');el.textContent=message;el.style.display='block';clearTimeout(window.__nexoraToastTimer);window.__nexoraToastTimer=setTimeout(()=>{el.style.display='none'},2800)}
 function authMessage(message,isError=false){const el=$('authMessage');el.textContent=message;el.className=isError?'danger':'note'}
 function refreshAuthMode(){
@@ -101,7 +112,7 @@ refreshAuthMode();
 async function init(){const {data:{session},error}=await sb.auth.getSession();if(error)authMessage('Session check failed: '+error.message,true);if(session?.user)await enterApp(session.user);sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!user){const u=session.user;queueMicrotask(()=>enterApp(u))}else if(!session){user=null;enteringUserId=null;$('authwall').classList.remove('hidden')}})}
 async function enterApp(u){if(enteringUserId===u.id&&user?.id===u.id)return;enteringUserId=u.id;user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);$('chatStatus').textContent='Loading your cloud workspace...';try{await Promise.all([loadConversations(),loadMemory()]);go('home');$('chatStatus').textContent='Cloud chat • Secure AI backend'}catch(err){toast('Workspace loading issue: '+(err.message||err));go('home')}finally{enteringUserId=null}}
 async function signOut(){await sb.auth.signOut();user=null;activeConversation=null;$('authwall').classList.remove('hidden');toast('Signed out')}
-function go(page){active=page;document.querySelectorAll('[id^=page-]').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='chat'){renderMessages();renderChatList()}if(page==='memory')loadMemory();if(page==='files')$('notes').value=localStorage.getItem('nexora_notes')||'';window.scrollTo(0,0)}
+function go(page){active=page;if(page==='chat'){activeAgent='Chat';$('prompt').placeholder='Message NEXORA...';$('chatStatus').textContent='Chat Agent • General assistance'}document.querySelectorAll('[id^=page-]').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='chat'){renderMessages();renderChatList()}if(page==='memory')loadMemory();if(page==='files')$('notes').value=localStorage.getItem('nexora_notes')||'';window.scrollTo(0,0)}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 async function loadConversations(){const {data,error}=await sb.from('nexora_conversations').select('*').order('updated_at',{ascending:false}).limit(30);if(error){toast('Could not load chats: '+error.message);return}conversations=data||[];if(conversations.length){activeConversation=conversations[0].id;await loadMessages()}else{activeConversation=null;messages=[]}}
 async function loadMessages(){if(!activeConversation){messages=[];renderMessages();return}const {data,error}=await sb.from('nexora_messages').select('id,role,content,created_at').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(200);if(error){toast(error.message);return}messages=data||[];renderMessages()}
@@ -122,7 +133,7 @@ async function send(){
  messages.push({role:'user',content:text});renderMessages();
  try{
   const context=messages.slice(-20).map(m=>({role:m.role,content:m.content}));
-  const {data,error:aiError}=await sb.functions.invoke('nexora-chat',{body:{messages:context}});
+  const {data,error:aiError}=await sb.functions.invoke('nexora-chat',{body:{messages:context,system:agentSystems[activeAgent]||agentSystems.Chat}});
   if(aiError)throw aiError;
   if(data?.error)throw new Error(data.message||data.error);
   const reply=data?.reply;
@@ -144,7 +155,7 @@ async function send(){
 }
 $('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 function renderAgents(){const el=$('agentlist');el.innerHTML='';agents.forEach(a=>{const b=document.createElement('button');b.className='agent';const strong=document.createElement('b');strong.textContent=a[1]+'　'+a[0];const span=document.createElement('span');span.textContent=a[2];b.append(strong,span);b.onclick=()=>openAgent(a[0]);el.append(b)})}
-function openAgent(name){go('chat');$('prompt').value='Act as my '+name+' Agent. Help me plan this task: ';$('prompt').focus();toast(name+' workspace selected')}
+function openAgent(name){activeAgent=agentSystems[name]?name:'Chat';go('chat');$('chatStatus').textContent=activeAgent+' Agent • Task-specific instructions active';$('prompt').value='';$('prompt').placeholder='Describe your '+activeAgent+' task...';$('prompt').focus();toast(activeAgent+' Agent selected')}
 async function loadMemory(){if(!user)return;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded'}
 async function saveMemory(){if(!user)return;const content=$('memorytext').value;if(content.length>20000){toast('Memory is too long. Keep it under 20,000 characters.');return}const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
 async function deleteMemory(){if(!user)return;if(!confirm('Delete your saved NEXORA memory from your account? This cannot be undone.'))return;const {error}=await sb.from('nexora_memories').delete().eq('user_id',user.id);if(error){toast('Memory delete failed: '+error.message);return}$('memorytext').value='';$('memoryStatus').textContent='Cloud memory deleted';toast('Saved memory deleted')}
