@@ -36,6 +36,9 @@ assert "7 task workspaces" in html
 # PDF Studio must support upload validation, preview, extraction and AI analysis.
 for feature in ("page-pdf", "pdfFile", "pdfPreview", "extractPdf", "askPdf", "summarizePdf", "pdfjs-dist@4.10.38", "15*1024*1024", "doc.numPages>50"):
     assert feature in html, f"Missing PDF Studio feature: {feature}"
+# Image Studio must validate, preview, analyze and OCR selected images.
+for feature in ("page-image", "imageFile", "imagePreview", "analyzeImage", "ocrImage", "tesseract.js@5.1.1", "5*1024*1024", "image/png,image/jpeg,image/webp"):
+    assert feature in html, f"Missing Image Studio feature: {feature}"
 assert 'onclick="deleteMemory()"' in html
 assert "nexora-shell-v9" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
