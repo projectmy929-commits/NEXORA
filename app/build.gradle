@@ -3,16 +3,43 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def signingEnv = [
+    'ANDROID_KEYSTORE_PATH',
+    'ANDROID_KEYSTORE_PASSWORD',
+    'ANDROID_KEY_ALIAS',
+    'ANDROID_KEY_PASSWORD'
+]
+def releaseSigningReady = signingEnv.every { System.getenv(it) }
+
 android {
     namespace 'com.nexora.ai'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.nexora.ai'
         minSdk 23
-        targetSdk 35
+        targetSdk 36
         versionCode 1
         versionName '1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (releaseSigningReady) {
+                storeFile file(System.getenv('ANDROID_KEYSTORE_PATH'))
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 
     compileOptions {
