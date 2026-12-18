@@ -23,12 +23,28 @@
 <button class="card" onclick="go('chat')"><div class="ico">✧</div><h3>AI Chat</h3><p>Start a conversation with NEXORA.</p></button>
 <button class="card" onclick="go('agents')"><div class="ico">◈</div><h3>AI Agents</h3><p>Open task-focused workspaces.</p></button>
 <button class="card" onclick="go('memory')"><div class="ico">▤</div><h3>Memory</h3><p>Manage your saved preferences.</p></button>
+<button class="card" onclick="go('pdf')"><div class="ico">▤</div><h3>PDF Studio</h3><p>Preview, extract text, summarize and ask questions.</p></button>
 <button class="card" onclick="go('files')"><div class="ico">▧</div><h3>Quick Notes</h3><p>Keep notes on this device.</p></button>
 <button class="card" onclick="go('settings')"><div class="ico">⚙</div><h3>Settings</h3><p>Account, connection and backup.</p></button>
 </div><p class="note" style="margin-top:16px">Note: some specialist tools are currently workspaces/prompts, not autonomous agents yet.</p></section>
 <section id="page-chat" class="hidden"><div class="sectionhead" style="margin-top:0"><div><h2>AI Chat</h2><div class="muted" id="chatStatus">Cloud chat • Secure AI backend</div></div><button class="secondary" onclick="newChat()">＋ New chat</button></div><div class="panel"><div class="chatbox" id="chatbox"></div><div class="composer"><textarea id="prompt" placeholder="Message NEXORA..."></textarea><button class="primary" id="send">Send ↑</button></div><div class="note" style="margin-top:8px">Messages are cloud-saved. AI replies run through a protected server endpoint.</div></div><div class="sectionhead"><h2>Recent chats</h2></div><div class="list" id="chatList"></div></section>
 <section id="page-agents" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>AI Agents</h2><span class="muted">7 task workspaces</span></div><div class="agentlist" id="agentlist"></div><p class="note" style="margin-top:12px">Each workspace now sends its own task-specific instructions to the secure AI endpoint. External tools and autonomous actions are not yet enabled.</p></section>
 <section id="page-memory" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Personal Memory</h2></div><div class="panel"><p class="note">This note is saved securely to your account and restored after login on another device.</p><textarea class="field" id="memorytext" rows="8" placeholder="Preferences, ongoing projects, learning goals..."></textarea><div class="row"><div class="row"><button class="primary" onclick="saveMemory()">Save cloud memory</button><button class="secondary" onclick="deleteMemory()">Delete memory</button></div><span class="muted" id="memoryStatus"></span></div></div></section>
+<section id="page-pdf" class="hidden">
+<div class="sectionhead" style="margin-top:0"><div><h2>PDF Studio</h2><div class="muted">Private, temporary in-browser document processing</div></div></div>
+<div class="panel">
+<label class="muted" for="pdfFile">Choose a PDF (maximum 15 MB, up to 50 pages)</label>
+<input class="field" id="pdfFile" type="file" accept="application/pdf,.pdf">
+<p class="note" id="pdfStatus">Your selected PDF is processed in this browser. Extracted text is sent to the AI only when you request a summary or ask a question.</p>
+<iframe id="pdfPreview" class="hidden" title="PDF preview" style="width:100%;height:360px;border:1px solid var(--line);border-radius:12px;background:white"></iframe>
+<div class="row" style="margin:12px 0"><button class="secondary" id="extractPdf" type="button">Extract text</button><button class="primary" id="summarizePdf" type="button">AI summary</button></div>
+<label class="muted" for="pdfQuestion">Ask a question about this PDF</label>
+<textarea class="field" id="pdfQuestion" rows="2" placeholder="What are the key points in this document?"></textarea>
+<button class="primary" id="askPdf" type="button">Ask NEXORA</button>
+<label class="muted" for="pdfText" style="display:block;margin-top:16px">Extracted text</label>
+<textarea class="field" id="pdfText" rows="10" readonly placeholder="Extracted PDF text will appear here..."></textarea>
+<div class="panel hidden" id="pdfAnswer" style="margin-top:12px;white-space:pre-wrap"></div>
+</div></section>
 <section id="page-files" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Quick Notes</h2></div><div class="panel"><textarea class="field" id="notes" rows="9" placeholder="Write notes on this device..."></textarea><button class="primary" onclick="saveNotes()">Save notes</button><p class="note" style="margin-top:10px">Quick notes are currently stored in this browser. Cloud file storage will be added later.</p></div></section>
 <section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI requests Gemini के secure server function से जाएँगी। API key सिर्फ Supabase Secrets में रहेगी, वेबसाइट/GitHub में नहीं।</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
 </main></div>
@@ -159,9 +175,53 @@ function openAgent(name){activeAgent=agentSystems[name]?name:'Chat';go('chat');$
 async function loadMemory(){if(!user)return;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded'}
 async function saveMemory(){if(!user)return;const content=$('memorytext').value;if(content.length>20000){toast('Memory is too long. Keep it under 20,000 characters.');return}const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
 async function deleteMemory(){if(!user)return;if(!confirm('Delete your saved NEXORA memory from your account? This cannot be undone.'))return;const {error}=await sb.from('nexora_memories').delete().eq('user_id',user.id);if(error){toast('Memory delete failed: '+error.message);return}$('memorytext').value='';$('memoryStatus').textContent='Cloud memory deleted';toast('Saved memory deleted')}
+let selectedPdf=null,pdfObjectUrl=null,extractedPdfText='';
+async function extractPdf(){
+ if(!selectedPdf)throw new Error('पहले PDF चुनें।');
+ if(selectedPdf.size>15*1024*1024)throw new Error('PDF 15 MB से बड़ी है।');
+ $('pdfStatus').textContent='PDF text extraction चल रहा है...';
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+ const bytes=await selectedPdf.arrayBuffer();
+ const doc=await pdfjs.getDocument({data:bytes}).promise;
+ if(doc.numPages>50)throw new Error('इस शुरुआती version में अधिकतम 50 pages समर्थित हैं।');
+ const pages=[];
+ for(let n=1;n<=doc.numPages;n++){
+  const page=await doc.getPage(n),content=await page.getTextContent();
+  pages.push(content.items.map(item=>item.str||'').join(' '));
+ }
+ extractedPdfText=pages.join('\n\n').slice(0,50000);
+ $('pdfText').value=extractedPdfText;
+ $('pdfStatus').textContent='Extracted '+doc.numPages+' pages. Text limit: 50,000 characters.';
+ return extractedPdfText;
+}
+async function askPdf(task){
+ let text=extractedPdfText||$('pdfText').value.trim();
+ if(!text)text=await extractPdf();
+ const question=task==='summary'?'Summarize this PDF in clear sections: overview, key points, important facts and action items.':'Answer this question using only the supplied PDF text: '+$('pdfQuestion').value.trim();
+ if(task!=='summary'&&!$('pdfQuestion').value.trim())throw new Error('PDF के बारे में अपना सवाल लिखें।');
+ $('pdfAnswer').classList.remove('hidden');$('pdfAnswer').textContent='NEXORA is processing the document...';
+ try{
+  const {data,error}=await sb.functions.invoke('nexora-chat',{body:{messages:[{role:'user',content:question+'\n\nPDF TEXT:\n'+text}],system:'You are NEXORA PDF Analyst. Use only the provided document text. Clearly say when the answer is not present in the document. For summaries, organize the result into overview, key points, important details and limitations. Do not invent page references or facts.'}});
+  if(error)throw error;if(data?.error)throw new Error(data.message||data.error);
+  if(typeof data?.reply!=='string'||!data.reply.trim())throw new Error('AI returned an empty response.');
+  $('pdfAnswer').textContent=data.reply;
+ }catch(e){$('pdfAnswer').textContent='PDF AI error: '+(e.message||e);throw e}
+}
+$('pdfFile').addEventListener('change',e=>{
+ const file=e.target.files?.[0];selectedPdf=null;extractedPdfText='';$('pdfText').value='';$('pdfAnswer').classList.add('hidden');
+ if(pdfObjectUrl){URL.revokeObjectURL(pdfObjectUrl);pdfObjectUrl=null}
+ if(!file){$('pdfPreview').classList.add('hidden');return}
+ if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')){$('pdfStatus').textContent='Please choose a PDF file.';e.target.value='';return}
+ if(file.size>15*1024*1024){$('pdfStatus').textContent='PDF 15 MB से बड़ी है।';e.target.value='';return}
+ selectedPdf=file;pdfObjectUrl=URL.createObjectURL(file);$('pdfPreview').src=pdfObjectUrl;$('pdfPreview').classList.remove('hidden');$('pdfStatus').textContent=file.name+' selected • '+Math.ceil(file.size/1024)+' KB';
+});
+$('extractPdf').onclick=async()=>{try{await extractPdf();toast('PDF text extracted')}catch(e){$('pdfStatus').textContent=e.message||'PDF extraction failed';toast('PDF extraction failed')}};
+$('summarizePdf').onclick=async()=>{try{await askPdf('summary')}catch(e){toast(e.message||'PDF summary failed')}};
+$('askPdf').onclick=async()=>{try{await askPdf('question')}catch(e){toast(e.message||'PDF question failed')}};
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
-Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData});
+Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf});
 renderAgents();init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
