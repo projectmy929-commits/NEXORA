@@ -14,6 +14,12 @@ assert re.search(r"minSdk\s+24", gradle)
 assert "androidx.webkit:webkit:1.18.0" in gradle
 assert settings.count("maven-central.storage-download.googleapis.com/maven2/") == 2
 assert "syncNexoraWebAssets" in gradle
+assert "from(rootProject.file('vendor/supabase.js'))" in gradle
+assert (ROOT / "package.json").is_file()
+assert (ROOT / "web/supabase-entry.js").is_file()
+package = (ROOT / "package.json").read_text(encoding="utf-8")
+assert '"@supabase/supabase-js": "2.57.0"' in package
+assert "npm run build:supabase" in (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
 for asset in ("index.html", "manifest.webmanifest", "sw.js", "icon.svg"):
     assert f"include '{asset}'" in gradle, f"Missing bundled web asset: {asset}"
 
