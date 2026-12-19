@@ -99,6 +99,7 @@ const sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
 let authMode='email',phoneOtpSent=false,enteringUserId=null,activeAgent='Chat';
+let chatSendInFlight=false;
 const agents=[
  ['Research','⌕','Research questions, evidence checks and structured briefs.'],
  ['Coding','⌘','Code explanation, debugging, architecture and tests.'],
@@ -168,52 +169,74 @@ $('authForm').addEventListener('submit',async e=>{
 });
 refreshAuthMode();
 async function init(){const {data:{session},error}=await sb.auth.getSession();if(error)authMessage('Session check failed: '+error.message,true);if(session?.user)await enterApp(session.user);sb.auth.onAuthStateChange((event,session)=>{if(session?.user&&!user){const u=session.user;queueMicrotask(()=>enterApp(u))}else if(!session){user=null;enteringUserId=null;$('authwall').classList.remove('hidden')}})}
-async function enterApp(u){if(enteringUserId===u.id&&user?.id===u.id)return;enteringUserId=u.id;user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);$('chatStatus').textContent='Loading your cloud workspace...';try{await Promise.all([loadConversations(),loadMemory()]);go('home');$('chatStatus').textContent='Cloud chat • Secure AI backend'}catch(err){toast('Workspace loading issue: '+(err.message||err));go('home')}finally{enteringUserId=null}}
-async function signOut(){await sb.auth.signOut();user=null;activeConversation=null;$('authwall').classList.remove('hidden');toast('Signed out')}
+async function enterApp(u){if(enteringUserId===u.id&&user?.id===u.id)return;enteringUserId=u.id;user=u;$('authwall').classList.add('hidden');$('userEmail').textContent=u.email||'Signed in';$('accountInfo').textContent='Signed in as '+(u.email||u.id);$('chatStatus').textContent='Loading your cloud workspace...';try{const [chatsLoaded,memoryLoaded]=await Promise.all([loadConversations(),loadMemory()]);go('home');if(chatsLoaded&&memoryLoaded)$('chatStatus').textContent='Cloud chat • Secure AI backend';else{$('chatStatus').textContent='Cloud workspace needs attention';toast('Some cloud data could not be loaded. Check Supabase access.')}}catch(err){toast('Workspace loading issue: '+(err.message||err));go('home');$('chatStatus').textContent='Cloud workspace needs attention'}finally{enteringUserId=null}}
+async function signOut(){const {error}=await sb.auth.signOut();if(error){toast('Sign out failed: '+error.message);return}user=null;activeConversation=null;conversations=[];messages=[];renderChatList();renderMessages();$('authwall').classList.remove('hidden');toast('Signed out')}
 const workspaceInfo={chat:['AI Chat','General AI assistant and your cloud conversation history.'],study:['Study Studio','Learning, explanations, revision and practice using the Study Agent.'],research:['Research Studio','Research planning, source evaluation and evidence-aware briefs.'],coding:['Coding Studio','Code explanations, debugging, architecture and test planning.'],writing:['Writing Studio','Drafting, editing and structured writing workflows.'],creative:['Creative Studio','Creative concepts, scripts and content planning.'],automation:['Automation Studio','Workflow design and automation planning.'],music:['Music Studio','Song concepts and audio project planning; no streaming service is connected yet.'],social:['Social Studio','Instagram content planning, captions and reel ideas; publishing is not connected yet.'],documents:['Document Studio','PDF preview, text extraction and AI document analysis.'],images:['Image Studio','Image understanding and English OCR.']};
 function setWorkspace(name){const info=workspaceInfo[name]||workspaceInfo.chat;$('workspaceTitle').textContent=info[0];$('workspaceDescription').textContent=info[1];document.querySelectorAll('#workspaceTabs button').forEach(b=>b.classList.toggle('active',b.dataset.workspace===name));}
 function openWorkspace(name){const info=workspaceInfo[name]||workspaceInfo.chat;const catalog={study:[['Study Agent','Explanations, revision and practice','agent:Study'],['PDF Notes','Summarize your study PDFs','pdf'],['Quiz Builder','Create practice questions','agent:Study'],['Learning Plan','Plan topics and revision','agent:Study']],research:[['Web Research','Open research assistant','agent:Research'],['Source Analysis','Evaluate evidence and citations','agent:Research'],['Scite MCP','Connect research evidence tools','plugins'],['Browser','Research the web','browser']],coding:[['Coding Agent','Debug and plan code','agent:Coding'],['GitHub','Repository and issue workflows','github'],['Code Review','Review code and tests','agent:Coding'],['Project Notes','Save implementation notes','notes']],creative:[['Writing Agent','Scripts, stories and ideas','agent:Writing'],['Image Studio','Analyze or create image prompts','image'],['Video Planner','Plan video concepts','agent:Creative'],['Design Brief','Prepare creative briefs','agent:Creative']],music:[['Songwriting','Create original song concepts','agent:Creative'],['Audio Workspace','Plan audio projects','agent:Creative'],['Music Notes','Save lyrics and project notes','notes'],['Sound Ideas','Explore sound concepts','agent:Creative']],social:[['Instagram Planner','Captions, posts and reels','agent:Writing'],['Caption Writer','Draft social captions','agent:Writing'],['Content Calendar','Plan publishing schedule','notes'],['Social Analytics','Connect supported accounts','plugins']],writing:[['Writing Agent','Draft and edit content','agent:Writing'],['Research','Gather supporting material','agent:Research'],['Document Studio','Work with documents','pdf'],['Notes','Save drafts and ideas','notes']],automation:[['Plugin Store','Connect compatible tools','plugins'],['MCP Connections','Manage MCP servers','plugins'],['Workflow Planner','Plan repeatable workflows','agent:Automation'],['GitHub Actions','Review automation workflows','github']],documents:[['PDF Studio','Extract and summarize PDFs','pdf'],['Image OCR','Extract text from images','image'],['Document Q&A','Ask questions about files','pdf'],['Translation','Plan document translation','agent:Writing']],images:[['Image Analysis','Understand uploaded images','image'],['OCR','Extract visible text','image'],['Creative Brief','Create image prompts','agent:Creative'],['Design Notes','Save visual ideas','notes']]};const items=catalog[name]||catalog.study;$('studioPageTitle').textContent=info[0];$('studioPageDescription').textContent=info[1];$('studioEyebrow').textContent='NEXORA / '+name.toUpperCase();const host=$('studioPageTools');host.innerHTML='';items.forEach(([title,desc,action])=>{const b=document.createElement('button');b.className='studio-tile';const strong=document.createElement('b');strong.textContent=title;const span=document.createElement('span');span.textContent=desc;b.append(strong,span);b.onclick=()=>{if(action.startsWith('agent:'))openAgent(action.slice(6));else if(action==='pdf')go('pdf');else if(action==='image')go('image');else if(action==='notes')go('files');else if(action==='plugins')go('settings');else if(action==='github')go('settings');else if(action==='browser')openAgent('Research');};host.append(b)});go('workspace');}
 function go(page){active=page;if(page==='chat'){activeAgent='Chat';$('prompt').placeholder='Message NEXORA...';$('chatStatus').textContent='Chat Agent • General assistance'}document.querySelectorAll('[id^=page-]').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='chat'){renderMessages();renderChatList()}if(page==='memory')loadMemory();if(page==='files')$('notes').value=localStorage.getItem('nexora_notes')||'';window.scrollTo(0,0)}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 document.querySelectorAll('#workspaceTabs button').forEach(b=>b.addEventListener('click',()=>openWorkspace(b.dataset.workspace)));
-async function loadConversations(){const {data,error}=await sb.from('nexora_conversations').select('*').order('updated_at',{ascending:false}).limit(30);if(error){toast('Could not load chats: '+error.message);return}conversations=data||[];if(conversations.length){activeConversation=conversations[0].id;await loadMessages()}else{activeConversation=null;messages=[]}}
-async function loadMessages(){if(!activeConversation){messages=[];renderMessages();return}const {data,error}=await sb.from('nexora_messages').select('id,role,content,created_at').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(200);if(error){toast(error.message);return}messages=data||[];renderMessages()}
+async function loadConversations(){const {data,error}=await sb.from('nexora_conversations').select('*').order('updated_at',{ascending:false}).limit(30);if(error){toast('Could not load chats: '+error.message);return false}conversations=data||[];if(conversations.length){activeConversation=conversations[0].id;return await loadMessages()}activeConversation=null;messages=[];renderMessages();return true}
+async function loadMessages(){if(!activeConversation){messages=[];renderMessages();return true}const {data,error}=await sb.from('nexora_messages').select('id,role,content,created_at').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(200);if(error){messages=[];renderMessages();toast('Could not load conversation: '+error.message);return false}messages=data||[];renderMessages();return true}
 async function newChat(){const {data,error}=await sb.from('nexora_conversations').insert({title:'New conversation'}).select().single();if(error){toast(error.message);return}conversations.unshift(data);activeConversation=data.id;messages=[];go('chat');renderChatList()}
 function renderMessages(){const box=$('chatbox');box.innerHTML='';if(!messages.length){const d=document.createElement('div');d.className='msg ai';d.textContent='नमस्ते! मैं NEXORA हूँ। अपना सवाल लिखो—मैं AI से जवाब लाने की कोशिश करूँगा।';box.append(d);return}for(const m of messages){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'user':'ai');const sm=document.createElement('small');sm.textContent=m.role==='user'?'YOU':'NEXORA • AI';const body=document.createElement('div');body.textContent=m.content;d.append(sm,body);if(m.role==='assistant'){const listen=document.createElement('button');listen.type='button';listen.className='secondary';listen.textContent='🔊 सुनें';listen.style.marginTop='8px';listen.onclick=()=>{if(window.NexoraVoice?.speak)window.NexoraVoice.speak(m.content,$('voiceLang')?.value||'hi-IN');else toast('Voice playback केवल Android app में उपलब्ध है।')};d.append(listen)}box.append(d)}box.scrollTop=box.scrollHeight}
 function renderChatList(){const el=$('chatList');el.innerHTML='';for(const c of conversations){const b=document.createElement('button');b.textContent=c.title||'New conversation';b.onclick=async()=>{activeConversation=c.id;await loadMessages()};el.append(b)}}
 async function send(){
+ if(chatSendInFlight)return;
  const input=$('prompt'),text=input.value.trim();if(!text)return;
- if(!activeConversation){await newChat();if(!activeConversation)return}
- input.value='';$('send').disabled=true;$('chatStatus').textContent='NEXORA AI is thinking...';
- const title=conversations.find(c=>c.id===activeConversation)?.title;
- if(title==='New conversation'){
-  await sb.from('nexora_conversations').update({title:text.slice(0,60),updated_at:new Date().toISOString()}).eq('id',activeConversation);
-  const c=conversations.find(c=>c.id===activeConversation);if(c)c.title=text.slice(0,60)
- }
- const {error}=await sb.from('nexora_messages').insert({conversation_id:activeConversation,role:'user',content:text});
- if(error){toast('Message save failed: '+error.message);$('send').disabled=false;$('chatStatus').textContent='Cloud chat • Secure AI backend';return}
- messages.push({role:'user',content:text});renderMessages();
+ chatSendInFlight=true;$('send').disabled=true;
+ let conversationId=activeConversation;
  try{
-  const context=messages.slice(-20).map(m=>({role:m.role,content:m.content}));
-  const {data,error:aiError}=await sb.functions.invoke('nexora-chat',{body:{messages:context,system:agentSystems[activeAgent]||agentSystems.Chat}});
-  if(aiError)throw aiError;
-  if(data?.error)throw new Error(data.message||data.error);
-  const reply=data?.reply;
-  if(typeof reply!=='string'||!reply.trim())throw new Error('AI returned an empty response.');
-  const {error:replyError}=await sb.from('nexora_messages').insert({conversation_id:activeConversation,role:'assistant',content:reply});
-  if(replyError)throw replyError;
-  messages.push({role:'assistant',content:reply});renderMessages();
-  $('chatStatus').textContent='Connected • '+(data.model||'AI model');
+  if(!conversationId){
+   await newChat();
+   conversationId=activeConversation;
+   if(!conversationId)return;
+  }
+  $('chatStatus').textContent='NEXORA AI is thinking...';
+  const history=messages.map(m=>({role:m.role,content:m.content}));
+  const title=conversations.find(c=>c.id===conversationId)?.title;
+  if(title==='New conversation'){
+   const {error:titleError}=await sb.from('nexora_conversations').update({title:text.slice(0,60),updated_at:new Date().toISOString()}).eq('id',conversationId);
+   if(titleError)toast('Chat title update failed: '+titleError.message);
+   else{const c=conversations.find(c=>c.id===conversationId);if(c)c.title=text.slice(0,60)}
+  }
+  const {error:saveError}=await sb.from('nexora_messages').insert({conversation_id:conversationId,role:'user',content:text});
+  if(saveError)throw new Error('Message save failed: '+saveError.message);
+  input.value='';
+  history.push({role:'user',content:text});
+  if(activeConversation===conversationId){messages.push({role:'user',content:text});renderMessages()}
+  try{
+   const context=history.slice(-20);
+   const {data,error:aiError}=await sb.functions.invoke('nexora-chat',{body:{messages:context,system:agentSystems[activeAgent]||agentSystems.Chat}});
+   if(aiError)throw aiError;
+   if(data?.error)throw new Error(data.message||data.error);
+   const reply=data?.reply;
+   if(typeof reply!=='string'||!reply.trim())throw new Error('AI returned an empty response.');
+   const {error:replyError}=await sb.from('nexora_messages').insert({conversation_id:conversationId,role:'assistant',content:reply});
+   if(replyError)throw new Error('AI reply save failed: '+replyError.message);
+   if(activeConversation===conversationId){
+    messages.push({role:'assistant',content:reply});renderMessages();
+    $('chatStatus').textContent='Connected • '+(data.model||'AI model');
+   }
+  }catch(err){
+   const message=err?.message||'AI request failed.';
+   const friendly=message.includes('AI_PROVIDER_NOT_CONFIGURED')||message.includes('not been configured')||message.includes('Gemini API key')
+    ?'NEXORA का AI सर्वर तैयार है। Gemini API key अभी Supabase में सुरक्षित रूप से जोड़नी बाकी है।'
+    :'AI connection error: '+message;
+   toast(friendly);
+   if(activeConversation===conversationId){$('chatStatus').textContent='AI setup required';messages.push({role:'assistant',content:friendly});renderMessages()}
+  }
+  await sb.from('nexora_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId);
+  const {data:latestConversations,error:listError}=await sb.from('nexora_conversations').select('*').order('updated_at',{ascending:false}).limit(30);
+  if(listError)toast('Could not refresh chats: '+listError.message);
+  else{conversations=latestConversations||[];renderChatList()}
  }catch(err){
-  const message=err?.message||'AI request failed.';
-  const friendly=message.includes('AI_PROVIDER_NOT_CONFIGURED')||message.includes('not been configured')||message.includes('Gemini API key')
-   ?'NEXORA का AI सर्वर तैयार है। Gemini API key अभी Supabase में सुरक्षित रूप से जोड़नी बाकी है।'
-   :'AI connection error: '+message;
-  toast(friendly);$('chatStatus').textContent='AI setup required';
-  messages.push({role:'assistant',content:friendly});renderMessages();
- }finally{$('send').disabled=false}
- await sb.from('nexora_conversations').update({updated_at:new Date().toISOString()}).eq('id',activeConversation);
- await loadConversations();renderChatList();
+  toast(err?.message||'Message could not be sent.');
+  if(activeConversation===conversationId)$('chatStatus').textContent='Cloud save needs attention';
+ }finally{
+  chatSendInFlight=false;$('send').disabled=false;
+ }
 }
 $('voiceBtn').onclick=()=>{if(!window.NexoraVoice?.startListening){toast('Voice input केवल Android app में उपलब्ध है।');return}window.NexoraVoice.startListening($('voiceLang').value)};$('voiceStopBtn').onclick=()=>window.NexoraVoice?.stopListening();$('speechStopBtn').onclick=()=>window.NexoraVoice?.stopSpeaking();window.nexoraVoiceResult=text=>{const input=$('prompt');input.value=input.value?input.value+' '+text:text;input.focus();};window.nexoraVoiceStatus=message=>{$('voiceStatus').textContent=message;$('voiceStopBtn').disabled=!message.includes('सुन रहा')&&!message.includes('Listening')&&!message.includes('माइक्रोफोन शुरू')};$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
 
@@ -274,7 +297,7 @@ function renderPluginStore(){
 }
 function renderAgents(){const el=$('agentlist');el.innerHTML='';agents.forEach(a=>{const b=document.createElement('button');b.className='agent';const strong=document.createElement('b');strong.textContent=a[1]+'　'+a[0];const span=document.createElement('span');span.textContent=a[2];b.append(strong,span);b.onclick=()=>openAgent(a[0]);el.append(b)})}
 function openAgent(name){activeAgent=agentSystems[name]?name:'Chat';go('chat');$('chatStatus').textContent=activeAgent+' Agent • Task-specific instructions active';$('prompt').value='';$('prompt').placeholder='Describe your '+activeAgent+' task...';$('prompt').focus();toast(activeAgent+' Agent selected')}
-async function loadMemory(){if(!user)return;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded'}
+async function loadMemory(){if(!user)return false;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return false}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded';return true}
 async function saveMemory(){if(!user)return;const content=$('memorytext').value;if(content.length>20000){toast('Memory is too long. Keep it under 20,000 characters.');return}const {error}=await sb.from('nexora_memories').upsert({user_id:user.id,content,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){toast('Memory save failed: '+error.message);return}$('memoryStatus').textContent='Saved to cloud';toast('Personal memory saved')}
 async function deleteMemory(){if(!user)return;if(!confirm('Delete your saved NEXORA memory from your account? This cannot be undone.'))return;const {error}=await sb.from('nexora_memories').delete().eq('user_id',user.id);if(error){toast('Memory delete failed: '+error.message);return}$('memorytext').value='';$('memoryStatus').textContent='Cloud memory deleted';toast('Saved memory deleted')}
 let selectedPdf=null,pdfObjectUrl=null,extractedPdfText='';

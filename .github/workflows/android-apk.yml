@@ -36,39 +36,54 @@ jobs:
       - name: Validate signing configuration
         shell: bash
         run: |
+          set -euo pipefail
           values=(ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD)
-          present=0
-          missing=0
+          missing=()
           for name in "${values[@]}"; do
-            if [[ -n "${!name}" ]]; then
-              ((present+=1))
-            else
-              ((missing+=1))
+            if [[ -z "${!name}" ]]; then
+              missing+=("$name")
             fi
           done
-          if (( present == 0 )); then
-            echo "No upload-key secrets configured; the release bundle will be unsigned."
-          elif (( missing > 0 )); then
-            echo "::error::Upload-key configuration is incomplete. Configure all four Android signing secrets."
-            exit 1
-          else
+          if (( ${#missing[@]} == 0 )); then
+            echo "SIGNING_READY=true" >> "$GITHUB_ENV"
             echo "All four signing values are present."
+          else
+            echo "SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "::warning::Android signing is not configured completely. The debug APK will still be built."
+            for name in "${missing[@]}"; do
+              echo "::warning::Missing or unavailable repository secret: $name"
+            done
           fi
       - name: Prepare and validate upload keystore
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ env.SIGNING_READY == 'true' }}
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/nexora-upload.jks
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH" 2>/dev/null; then
+            rm -f "$ANDROID_KEYSTORE_PATH"
+            echo "SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "::warning::Upload keystore data is not valid Base64. Skipping signed AAB; the debug APK will still be built."
+            exit 0
+          fi
           chmod 600 "$ANDROID_KEYSTORE_PATH"
-          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Upload keystore file and alias validated."
-      - name: Build debug APK and release AAB
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            rm -f "$ANDROID_KEYSTORE_PATH"
+            echo "SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "::warning::Upload keystore, store password, or alias could not be validated. Skipping signed AAB; the debug APK will still be built."
+            exit 0
+          fi
+          echo "Upload keystore file, store password and alias validated."
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build signed release AAB
+        id: build_signed
+        if: ${{ env.SIGNING_READY == 'true' }}
+        continue-on-error: true
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/nexora-upload.jks
-        run: gradle assembleDebug bundleRelease --no-daemon --stacktrace
+        run: gradle bundleRelease --no-daemon --stacktrace
       - name: Verify APK package and required permissions
         shell: bash
         run: |
@@ -81,12 +96,6 @@ jobs:
           grep -Fq "android.permission.INTERNET" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.RECORD_AUDIO" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           echo "Package ID, internet and microphone permissions verified in the built APK."
-      - name: Verify signed release bundle
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
-        run: jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
-      - name: Report unsigned bundle state
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 == '' && env.ANDROID_KEYSTORE_PASSWORD == '' && env.ANDROID_KEY_ALIAS == '' && env.ANDROID_KEY_PASSWORD == '' }}
-        run: echo "Release AAB built unsigned. Configure all four protected Android upload-key secrets to sign it."
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -94,10 +103,26 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Upload release AAB
+      - name: Verify signed release bundle
+        id: verify_signed
+        if: ${{ env.SIGNING_READY == 'true' && steps.build_signed.outcome == 'success' }}
+        run: jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
+      - name: Report signing status
+        if: ${{ always() && (env.SIGNING_READY != 'true' || steps.build_signed.outcome != 'success' || steps.verify_signed.outcome != 'success') }}
+        shell: bash
+        run: |
+          if [[ "$SIGNING_READY" != "true" ]]; then
+            echo "::warning::Debug APK is available. Signed release AAB was skipped because the upload-key configuration is missing or invalid."
+          elif [[ "${{ steps.build_signed.outcome }}" != "success" ]]; then
+            echo "::warning::Debug APK is available. Signed release AAB could not be built; check the upload key password and Android signing configuration."
+          else
+            echo "::warning::Debug APK is available, but signed release AAB verification failed."
+          fi
+      - name: Upload signed release AAB
+        if: ${{ env.SIGNING_READY == 'true' && steps.build_signed.outcome == 'success' && steps.verify_signed.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-release-aab
+          name: NEXORA-signed-release-aab
           path: app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
