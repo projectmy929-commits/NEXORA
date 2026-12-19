@@ -108,6 +108,16 @@ jobs:
 
           echo "ANDROID_KEYSTORE_TYPE=$STORE_TYPE" >> "$GITHUB_ENV"
           echo "Upload keystore validated. Detected format: $STORE_TYPE; alias is present."
+      - name: Set up Node.js for the bundled Supabase SDK
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the local Supabase browser bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:supabase
+          test -s vendor/supabase.js
+          grep -q 'createClient' vendor/supabase.js
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Build signed release AAB
@@ -128,11 +138,39 @@ jobs:
           "$AAPT" dump permissions "$APK" | tee "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.INTERNET" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.RECORD_AUDIO" "$RUNNER_TEMP/nexora-apk-permissions.txt"
-          for asset in index.html manifest.webmanifest sw.js icon.svg; do
+          for asset in index.html manifest.webmanifest sw.js icon.svg vendor/supabase.js; do
             unzip -Z1 "$APK" | grep -Fxq "assets/www/$asset"
           done
           "$AAPT" dump badging "$APK" | grep -Fq "application-icon"
-          echo "Package ID, permissions, launcher icon and bundled offline web assets verified."
+          echo "Package ID, permissions, launcher icon, offline web assets and bundled Supabase SDK verified."
+      - name: Build signed release APK
+        id: build_signed_apk
+        if: ${{ env.SIGNING_READY == 'true' }}
+        continue-on-error: true
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/nexora-upload.jks
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: Verify signed release APK
+        id: verify_signed_apk
+        if: ${{ env.SIGNING_READY == 'true' && steps.build_signed_apk.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.nexora.ai'"
+          unzip -Z1 "$APK" | grep -Fxq "assets/www/vendor/supabase.js"
+          echo "Signed release APK and its bundled Supabase SDK verified."
+      - name: Upload signed release APK
+        if: ${{ env.SIGNING_READY == 'true' && steps.build_signed_apk.outcome == 'success' && steps.verify_signed_apk.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-signed-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -145,11 +183,13 @@ jobs:
         if: ${{ env.SIGNING_READY == 'true' && steps.build_signed.outcome == 'success' }}
         run: jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
       - name: Report signing status
-        if: ${{ always() && (env.SIGNING_READY != 'true' || steps.build_signed.outcome != 'success' || steps.verify_signed.outcome != 'success') }}
+        if: ${{ always() && (env.SIGNING_READY != 'true' || steps.build_signed_apk.outcome != 'success' || steps.verify_signed_apk.outcome != 'success' || steps.build_signed.outcome != 'success' || steps.verify_signed.outcome != 'success') }}
         shell: bash
         run: |
           if [[ "$SIGNING_READY" != "true" ]]; then
             echo "::warning::Debug APK is available. Signed release AAB was skipped because the upload-key configuration is missing or invalid."
+          elif [[ "${{ steps.build_signed_apk.outcome }}" != "success" || "${{ steps.verify_signed_apk.outcome }}" != "success" ]]; then
+            echo "::warning::Debug APK is available. A stable-signature release APK could not be built or verified."
           elif [[ "${{ steps.build_signed.outcome }}" != "success" ]]; then
             echo "::warning::Debug APK is available. Signed release AAB could not be built; check the upload key password and Android signing configuration."
           else
