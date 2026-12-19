@@ -74,8 +74,10 @@ jobs:
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          aapt dump badging "$APK" | grep -F "package: name='com.nexora.ai'"
-          aapt dump permissions "$APK" | tee "$RUNNER_TEMP/nexora-apk-permissions.txt"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.nexora.ai'"
+          "$AAPT" dump permissions "$APK" | tee "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.INTERNET" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.RECORD_AUDIO" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           echo "Package ID, internet and microphone permissions verified in the built APK."
