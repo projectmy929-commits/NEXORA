@@ -153,7 +153,7 @@
 <script type="module">
 const SUPABASE_URL='https://qzbjmrvpkfxseiinmupg.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_imuZxiI4SsrCOorjZ9XHRA_hO_AhHjw';
-let sb=null,supabaseSdkError=null;
+let sb=null,supabaseSdkError=null,supabaseSdkLoading=true;
 async function loadSupabaseSdk(){
   if(location.hostname==='appassets.androidplatform.net'){
     await new Promise((resolve,reject)=>{
@@ -171,15 +171,18 @@ async function loadSupabaseSdk(){
   if(typeof sdk.createClient!=='function')throw new Error('Supabase SDK did not expose createClient.');
   return sdk.createClient;
 }
-try{
-  const createClient=await loadSupabaseSdk();
-  sb=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-    auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'nexora-auth-v1'}
-  });
-}catch(error){
-  supabaseSdkError=error;
-  console.error('NEXORA authentication SDK initialization failed:',error);
-}
+const supabaseSdkReady=(async()=>{
+  try{
+    const createClient=await loadSupabaseSdk();
+    return createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+      auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'nexora-auth-v1'}
+    });
+  }catch(error){
+    supabaseSdkError=error;
+    console.error('NEXORA authentication SDK initialization failed:',error);
+    return null;
+  }finally{supabaseSdkLoading=false}
+})();
 const $=id=>document.getElementById(id);
 let user=null,activeConversation=null,conversations=[],messages=[],isSignup=false,active='home';
 let authMode='email',phoneOtpSent=false,enteringUserId=null,activeAgent='Chat';
@@ -215,16 +218,17 @@ function refreshAuthMode(){
  $('emailMode').classList.toggle('active',!phone);$('phoneMode').classList.toggle('active',phone);
  $('emailMode').setAttribute('aria-selected',String(!phone));$('phoneMode').setAttribute('aria-selected',String(phone));
  $('authSubmit').textContent=phone?(phoneOtpSent?'Verify code':'Send SMS code'):(isSignup?'Create account':'Sign in securely');
- $('authSubmit').disabled=!sb;
+ $('authSubmit').disabled=supabaseSdkLoading||!sb;
  $('authToggle').textContent=isSignup?'Already have an account? Sign in':'New to NEXORA? Create an account';
  $('authHint').textContent=phone?'Enter your mobile number with country code. We will send a one-time SMS code.':(isSignup?'Create your account with an email address you can verify.':'Sign in to continue to your private chats, saved memory and workspaces.');
- if(!sb)authMessage('Secure sign-in could not initialize. Check your internet connection and reopen NEXORA. '+(supabaseSdkError?.message||''),true);
+ if(supabaseSdkLoading)authMessage('Connecting secure sign-in...');
+ else if(!sb)authMessage('Secure sign-in could not initialize. Check your internet connection and reopen NEXORA. '+(supabaseSdkError?.message||''),true);
 }
 $('emailMode').onclick=()=>{authMode='email';phoneOtpSent=false;refreshAuthMode();authMessage('')};
 $('phoneMode').onclick=()=>{authMode='phone';phoneOtpSent=false;refreshAuthMode();authMessage('')};
 $('authToggle').onclick=()=>{isSignup=!isSignup;phoneOtpSent=false;$('authTitle').textContent=isSignup?'Create your NEXORA account':'Welcome back';refreshAuthMode();if(sb)authMessage('')};
 $('authForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!sb){authMessage('Secure sign-in is unavailable. Check your connection and reopen the app.',true);return}$('authSubmit').disabled=true;$('authSubmit').textContent='Please wait...';authMessage('Connecting securely...');
+ e.preventDefault();if(supabaseSdkLoading){authMessage('Still connecting securely. Try again in a moment.');return}if(!sb){authMessage('Secure sign-in is unavailable. Check your connection and reopen the app.',true);return}$('authSubmit').disabled=true;$('authSubmit').textContent='Please wait...';authMessage('Connecting securely...');
  try{
   if(authMode==='phone'){
    let phone=$('phone').value.trim().replace(/[\s()-]/g,'');
@@ -264,7 +268,10 @@ $('authForm').addEventListener('submit',async e=>{
 });
 refreshAuthMode();
 async function init(){
- if(!sb){refreshAuthMode();return}
+ sb=await supabaseSdkReady;
+ refreshAuthMode();
+ if(!sb)return;
+ authMessage('Checking your saved session...');
  const {data:{session},error}=await sb.auth.getSession();
  if(error)authMessage('Session check failed: '+error.message,true);
  if(session?.user)await enterApp(session.user);
