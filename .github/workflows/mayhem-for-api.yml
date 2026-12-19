@@ -24,11 +24,8 @@
 name: "Mayhem for API"
 
 on:
-  push:
-    branches: [ "main" ]
-  pull_request:
-    # The branches below must be a subset of the branches above
-    branches: [ "main" ]
+  # Manual only until a real API launcher, OpenAPI spec and MAYHEM_TOKEN are configured.
+  workflow_dispatch:
 
 jobs:
   mayhem-for-api:
