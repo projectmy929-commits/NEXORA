@@ -51,7 +51,7 @@ for feature in ("page-pdf", "pdfFile", "pdfPreview", "extractPdf", "askPdf", "su
 for feature in ("page-image", "imageFile", "imagePreview", "analyzeImage", "ocrImage", "tesseract.js@5.1.1", "5*1024*1024", "image/png,image/jpeg,image/webp"):
     assert feature in html, f"Missing Image Studio feature: {feature}"
 assert 'onclick="deleteMemory()"' in html
-assert "nexora-shell-v12" in (ROOT / "sw.js").read_text(encoding="utf-8")
+assert "nexora-shell-v13" in (ROOT / "sw.js").read_text(encoding="utf-8")
 # Dark home layout and independent Studio pages.
 for studio in ("Study Studio", "Research Studio", "Coding Studio", "Creative Studio", "Music Studio", "Social Studio", "Explore Studio", "Writing Studio", "Plugin Store"):
     assert studio in html, f"Missing studio tile: {studio}"
@@ -62,7 +62,7 @@ assert "function mountStudioPages()" in html
 assert "async function runStudioTask(item)" in html
 assert "function renderPluginStore()" in html
 assert "MCP gateway" in html
-assert "nexora-shell-v12" in (ROOT / "sw.js").read_text(encoding="utf-8")
+assert "nexora-shell-v13" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
 for ref in parser.refs:
     assert (ROOT / ref[2:]).exists(), f"Missing local asset: {ref}"

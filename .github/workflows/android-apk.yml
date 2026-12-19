@@ -68,13 +68,19 @@ jobs:
             exit 0
           fi
           chmod 600 "$ANDROID_KEYSTORE_PATH"
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            rm -f "$ANDROID_KEYSTORE_PATH"
+            echo "SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "::warning::Keystore file or ANDROID_KEYSTORE_PASSWORD is invalid. Debug APK will still be built."
+            exit 0
+          fi
           if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
             rm -f "$ANDROID_KEYSTORE_PATH"
             echo "SIGNING_READY=false" >> "$GITHUB_ENV"
-            echo "::warning::Upload keystore, store password, or alias could not be validated. Skipping signed AAB; the debug APK will still be built."
+            echo "::warning::ANDROID_KEY_ALIAS was not found in the valid keystore. Debug APK will still be built."
             exit 0
           fi
-          echo "Upload keystore file, store password and alias validated."
+          echo "Upload keystore, store password and alias validated."
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Build signed release AAB
@@ -95,7 +101,11 @@ jobs:
           "$AAPT" dump permissions "$APK" | tee "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.INTERNET" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.RECORD_AUDIO" "$RUNNER_TEMP/nexora-apk-permissions.txt"
-          echo "Package ID, internet and microphone permissions verified in the built APK."
+          for asset in index.html manifest.webmanifest sw.js icon.svg; do
+            unzip -Z1 "$APK" | grep -Fxq "assets/www/$asset"
+          done
+          "$AAPT" dump badging "$APK" | grep -Fq "application-icon"
+          echo "Package ID, permissions, launcher icon and bundled offline web assets verified."
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

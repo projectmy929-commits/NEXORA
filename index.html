@@ -11,12 +11,14 @@
 
 /* Dedicated studio pages */
 .studio-hero{padding:22px;border:1px solid #34345e;border-radius:20px;background:linear-gradient(120deg,#211c43,#151d32 65%,#102b39);margin-bottom:18px}.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.studio-tile{border:1px solid var(--line);background:linear-gradient(145deg,#151b2d,#101525);border-radius:15px;padding:15px;text-align:left;min-height:105px}.studio-tile b{display:block;margin-bottom:5px}.studio-tile span{font-size:12px;color:var(--muted)}.backbtn{margin-bottom:14px}@media(min-width:801px){.studio-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.network-banner{margin:-10px 0 18px;padding:11px 14px;border:1px solid #8a6330;border-radius:12px;background:#2b2115;color:#ffe0ae;font-size:13px}.network-banner strong{color:#fff1d8}
 </style></head>
 <body>
 <div class="authwall" id="authwall"><div class="authcard"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">SECURE PERSONAL WORKSPACE</div></div></div><h2 id="authTitle">Welcome back</h2><p class="note" id="authHint">Sign in to access your private chats and memory.</p><div class="row" style="margin:14px 0"><button class="secondary" id="emailMode" type="button">Email</button><button class="secondary" id="phoneMode" type="button">Phone OTP</button></div><form id="authForm"><div id="emailFields"><label class="muted">Email</label><input class="field" id="email" type="email" autocomplete="email" placeholder="you@example.com"><label class="muted">Password</label><input class="field" id="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters"></div><div id="phoneFields" class="hidden"><label class="muted">Mobile number</label><input class="field" id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+91 9876543210"><label class="muted hidden" id="otpLabel">6-digit SMS code</label><input class="field hidden" id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter OTP"></div><button class="primary" id="authSubmit" style="width:100%">Sign in</button></form><p class="note" id="authMessage" style="margin-top:12px"></p><button class="secondary" id="authToggle" style="width:100%;margin-top:10px">Create a new account</button><p class="note" style="margin-top:14px">Never share your password or SMS verification code with anyone.</p></div></div>
 <div class="app">
 <aside class="side"><div class="brand"><div class="logo">N</div><div>NEXORA AI<div class="tag">PERSONAL AI WORKSPACE</div></div></div><div><div class="navtitle">MAIN PAGES</div><nav class="nav"><button class="active" data-page="home">⌂　Home</button><button data-page="studio">✧　Studio</button></nav></div><div class="sidebottom panel"><div class="status">● CLOUD CONNECTED</div><p class="note">Account-backed chats and memory.</p><button class="secondary" onclick="signOut()">Sign out</button></div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">YOUR PERSONAL AI WORKSPACE</div><div class="muted" id="date"></div></div><div class="userline"><span class="muted" id="userEmail"></span><div class="avatar">N</div></div></div>
+<div id="networkBanner" class="network-banner hidden" role="status" aria-live="polite"></div>
 <section id="page-home">
 <div class="hero home-hero"><div class="eyebrow">NEXORA • YOUR AI WORKSPACE</div><h2>One home. Separate studios.</h2><p>Choose a workspace for the task. Your account, chat history and personal memory stay connected across NEXORA.</p><div class="row" style="margin-top:14px"><button class="primary" onclick="go('chat')">Open AI Chat ↗</button><button class="secondary" onclick="go('memory')">My Memory</button></div></div>
 <div class="sectionhead"><h2>Start with a Studio</h2><span class="muted">6 quick spaces</span></div><div class="grid home-grid">
@@ -256,6 +258,19 @@ function mountStudioPages(){
   const section=document.createElement("section");section.id="page-"+item.id;section.className="hidden";
   section.innerHTML='<div class="sectionhead studio-page-head"><div><div class="eyebrow">NEXORA WORKSPACE</div><h2>'+item.icon+' '+item.name+'</h2><div class="muted">'+item.desc+'</div></div><button class="secondary" type="button" onclick="go(\'home\')">← Home</button></div><div class="panel studio-workspace"><label class="muted" for="task-'+item.id+'">Your task</label><textarea class="field" id="task-'+item.id+'" rows="5" placeholder="'+item.placeholder+'"></textarea><div class="row"><button class="primary" id="run-'+item.id+'" type="button">Run in NEXORA</button><span class="muted" id="status-'+item.id+'">Uses your connected NEXORA AI backend.</span></div><div class="panel studio-output hidden" id="output-'+item.id+'"></div></div>';
   host.append(section);
+  if(item.id==="research"||item.id==="browser"){
+   const webPanel=document.createElement("div");webPanel.className="panel";webPanel.style.marginTop="12px";
+   const webTitle=document.createElement("b");webTitle.textContent="Search the live web";
+   const webCopy=document.createElement("p");webCopy.className="note";webCopy.style.margin="6px 0 12px";webCopy.textContent="Open a web search in your browser. Paste useful source excerpts or URLs into this workspace for an AI summary. NEXORA does not automatically read browser search results.";
+   const webButton=document.createElement("button");webButton.className="secondary";webButton.type="button";webButton.textContent="Open Google Search ↗";
+   webButton.addEventListener("click",()=>{
+    const query=$("task-"+item.id).value.trim();
+    if(!query){toast("पहले research topic लिखें।");$("task-"+item.id).focus();return}
+    if(window.NexoraBrowser?.openSearch)window.NexoraBrowser.openSearch(query);
+    else window.open("https://www.google.com/search?q="+encodeURIComponent(query),"_blank","noopener,noreferrer");
+   });
+   webPanel.append(webTitle,webCopy,webButton);section.append(webPanel);
+  }
   $("run-"+item.id).addEventListener("click",()=>runStudioTask(item));
  }
  const plugins=document.createElement("section");plugins.id="page-plugins";plugins.className="hidden";
@@ -381,6 +396,14 @@ $('ocrImage').onclick=async()=>{try{await ocrImage()}catch(e){$('imageStatus').t
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
 Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf,analyzeImage,ocrImage});
-mountStudioPages();renderPluginStore();renderAgents();init();
+mountStudioPages();renderPluginStore();renderAgents();function updateNetworkBanner(){
+ const banner=$("networkBanner");if(!banner)return;
+ if(navigator.onLine){banner.classList.add("hidden");banner.textContent=""}
+ else{banner.classList.remove("hidden");banner.textContent="You are offline. The bundled app shell remains available; sign-in, AI replies, cloud memory, file analysis and web search need an internet connection."}
+}
+window.addEventListener("online",updateNetworkBanner);
+window.addEventListener("offline",updateNetworkBanner);
+updateNetworkBanner();
+init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
