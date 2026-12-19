@@ -108,6 +108,16 @@ jobs:
 
           echo "ANDROID_KEYSTORE_TYPE=$STORE_TYPE" >> "$GITHUB_ENV"
           echo "Upload keystore validated. Detected format: $STORE_TYPE; alias is present."
+      - name: Set up Node.js for the bundled Supabase SDK
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the local Supabase browser bundle
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:supabase
+          test -s vendor/supabase.js
+          grep -q 'createClient' vendor/supabase.js
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Build signed release AAB
@@ -128,11 +138,11 @@ jobs:
           "$AAPT" dump permissions "$APK" | tee "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.INTERNET" "$RUNNER_TEMP/nexora-apk-permissions.txt"
           grep -Fq "android.permission.RECORD_AUDIO" "$RUNNER_TEMP/nexora-apk-permissions.txt"
-          for asset in index.html manifest.webmanifest sw.js icon.svg; do
+          for asset in index.html manifest.webmanifest sw.js icon.svg vendor/supabase.js; do
             unzip -Z1 "$APK" | grep -Fxq "assets/www/$asset"
           done
           "$AAPT" dump badging "$APK" | grep -Fq "application-icon"
-          echo "Package ID, permissions, launcher icon and bundled offline web assets verified."
+          echo "Package ID, permissions, launcher icon, offline web assets and bundled Supabase SDK verified."
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
