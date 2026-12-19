@@ -57,30 +57,57 @@ jobs:
       - name: Prepare and validate upload keystore
         if: ${{ env.SIGNING_READY == 'true' }}
         env:
-          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/nexora-upload.jks
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/nexora-upload.keystore
         shell: bash
         run: |
           set -euo pipefail
-          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH" 2>/dev/null; then
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$ANDROID_KEYSTORE_PATH"; then
             rm -f "$ANDROID_KEYSTORE_PATH"
             echo "SIGNING_READY=false" >> "$GITHUB_ENV"
-            echo "::warning::Upload keystore data is not valid Base64. Skipping signed AAB; the debug APK will still be built."
+            echo "::warning::Upload keystore data could not be decoded as Base64. Debug APK will still be built."
             exit 0
           fi
+
           chmod 600 "$ANDROID_KEYSTORE_PATH"
-          if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+          if [[ ! -s "$ANDROID_KEYSTORE_PATH" ]]; then
             rm -f "$ANDROID_KEYSTORE_PATH"
             echo "SIGNING_READY=false" >> "$GITHUB_ENV"
-            echo "::warning::Keystore file or ANDROID_KEYSTORE_PASSWORD is invalid. Debug APK will still be built."
+            echo "::warning::Decoded upload keystore is empty. Debug APK will still be built."
             exit 0
           fi
-          if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+          echo "Decoded upload keystore size: $(wc -c < "$ANDROID_KEYSTORE_PATH" | tr -d '[:space:]') bytes."
+
+          STORE_TYPE=""
+          for candidate in JKS PKCS12; do
+            if keytool -list -storetype "$candidate" -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>"$RUNNER_TEMP/nexora-keytool-$candidate.log"; then
+              STORE_TYPE="$candidate"
+              break
+            fi
+          done
+
+          if [[ -z "$STORE_TYPE" ]]; then
+            echo "Keystore format: $(file -b "$ANDROID_KEYSTORE_PATH" 2>/dev/null || echo unknown)"
+            echo "JKS diagnostic:"
+            tail -n 3 "$RUNNER_TEMP/nexora-keytool-JKS.log" || true
+            echo "PKCS12 diagnostic:"
+            tail -n 3 "$RUNNER_TEMP/nexora-keytool-PKCS12.log" || true
             rm -f "$ANDROID_KEYSTORE_PATH"
             echo "SIGNING_READY=false" >> "$GITHUB_ENV"
-            echo "::warning::ANDROID_KEY_ALIAS was not found in the valid keystore. Debug APK will still be built."
+            echo "::warning::Decoded file could not be opened as JKS or PKCS12. See the safe keytool diagnostics above; no secret values are printed."
             exit 0
           fi
-          echo "Upload keystore, store password and alias validated."
+
+          if ! keytool -list -storetype "$STORE_TYPE" -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>"$RUNNER_TEMP/nexora-keytool-alias.log"; then
+            echo "Alias validation diagnostic:"
+            tail -n 3 "$RUNNER_TEMP/nexora-keytool-alias.log" || true
+            rm -f "$ANDROID_KEYSTORE_PATH"
+            echo "SIGNING_READY=false" >> "$GITHUB_ENV"
+            echo "::warning::The selected keystore opened successfully, but the configured alias was not found. Debug APK will still be built."
+            exit 0
+          fi
+
+          echo "ANDROID_KEYSTORE_TYPE=$STORE_TYPE" >> "$GITHUB_ENV"
+          echo "Upload keystore validated. Detected format: $STORE_TYPE; alias is present."
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Build signed release AAB
