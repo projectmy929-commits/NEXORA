@@ -1,4 +1,4 @@
-const CACHE = "nexora-shell-v12";
+const CACHE = "nexora-shell-v13";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));

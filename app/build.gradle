@@ -2,27 +2,20 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
-
-def signingEnv = [
-    'ANDROID_KEYSTORE_PATH',
-    'ANDROID_KEYSTORE_PASSWORD',
-    'ANDROID_KEY_ALIAS',
-    'ANDROID_KEY_PASSWORD'
-]
+def signingEnv = ['ANDROID_KEYSTORE_PATH','ANDROID_KEYSTORE_PASSWORD','ANDROID_KEY_ALIAS','ANDROID_KEY_PASSWORD']
 def releaseSigningReady = signingEnv.every { System.getenv(it) }
-
+def generatedNexoraAssets = layout.buildDirectory.dir('generated/nexoraWebAssets')
 android {
     namespace 'com.nexora.ai'
     compileSdk 36
-
     defaultConfig {
         applicationId 'com.nexora.ai'
-        minSdk 23
+        minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
-
+    sourceSets { main { assets.srcDir(generatedNexoraAssets) } }
     signingConfigs {
         release {
             if (releaseSigningReady) {
@@ -33,21 +26,21 @@ android {
             }
         }
     }
-
-    buildTypes {
-        release {
-            if (releaseSigningReady) {
-                signingConfig signingConfigs.release
-            }
-        }
-    }
-
+    buildTypes { release { if (releaseSigningReady) signingConfig signingConfigs.release } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = '17'
-    }
+    kotlinOptions { jvmTarget = '17' }
 }
+dependencies { implementation 'androidx.webkit:webkit:1.18.0' }
+tasks.register('syncNexoraWebAssets', Sync) {
+    from(rootProject.projectDir) {
+        include 'index.html'
+        include 'manifest.webmanifest'
+        include 'sw.js'
+        include 'icon.svg'
+    }
+    into(generatedNexoraAssets.map { it.dir('www') })
+}
+tasks.named('preBuild').configure { dependsOn(tasks.named('syncNexoraWebAssets')) }
