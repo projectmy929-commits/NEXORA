@@ -28,7 +28,9 @@ assert "async function loadSupabaseSdk()" in html
 assert "location.hostname==='appassets.androidplatform.net'" in html
 assert "script.src='./vendor/supabase.js'" in html
 assert "supabaseSdkError=error" in html
-assert "if(!sb){refreshAuthMode();return}" in html
+assert "sb=await supabaseSdkReady;" in html
+assert "if(!sb)return;" in html
+assert "supabaseSdkLoading=true" in html
 assert 'id="authMessage" role="status" aria-live="polite"' in html
 assert 'id="emailMode"' in html and 'id="phoneMode"' in html
 assert 'id="authToggle"' in html
