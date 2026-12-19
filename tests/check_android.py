@@ -12,7 +12,7 @@ styles_v31 = (ROOT / "app/src/main/res/values-v31/styles.xml").read_text(encodin
 assert "applicationId 'com.nexora.ai'" in gradle
 assert re.search(r"minSdk\s+24", gradle)
 assert "androidx.webkit:webkit:1.18.0" in gradle
-assert "maven-central.storage-download.googleapis.com/maven2/" in settings
+assert settings.count("maven-central.storage-download.googleapis.com/maven2/") == 2
 assert "syncNexoraWebAssets" in gradle
 for asset in ("index.html", "manifest.webmanifest", "sw.js", "icon.svg"):
     assert f"include '{asset}'" in gradle, f"Missing bundled web asset: {asset}"
