@@ -5,11 +5,15 @@ The Android package is a native WebView-based application shell. The web interfa
 ## Build
 The GitHub Actions workflow uses JDK 17, Android SDK Platform 36, Build Tools 35.0.0 and Gradle 8.11.1.
 
-For a local debug build, install the Android SDK and Gradle 8.11.1, then run:
+For a local debug build, install Node.js 22, the Android SDK and Gradle 8.11.1, then run:
 
 ```bash
+npm install
+npm run build:supabase
 gradle assembleDebug
 ```
+
+The official Supabase JavaScript client is bundled locally for the Android WebView. This prevents the native app's authentication UI from depending on a live CDN import during startup. The GitHub Pages web version retains its CDN module fallback.
 
 The Gradle task `syncNexoraWebAssets` packages the current root web files into `assets/www/` before Android resources are processed. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -20,6 +24,8 @@ The Gradle task `syncNexoraWebAssets` packages the current root web files into `
 - Target SDK: 36
 - App shell: `https://appassets.androidplatform.net/assets/www/index.html`
 - JavaScript and DOM storage are enabled in WebView.
+- The Supabase JavaScript SDK is bundled as `assets/www/vendor/supabase.js` for the native Android app.
+- Supabase auth sessions use persistent local storage with automatic token refresh.
 - Cleartext traffic, mixed content and arbitrary file access are disabled.
 - User-selected document content URIs are supported through the Android file chooser.
 - Launcher icon and platform splash screen resources are included.
