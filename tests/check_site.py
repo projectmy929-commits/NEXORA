@@ -26,7 +26,7 @@ assert 'id="send"' in html
 # Chat requests must stay bound to the conversation they started in.
 assert "let chatSendInFlight=false;" in html
 assert "if(chatSendInFlight)return;" in html
-assert "const conversationId=activeConversation;" in html
+assert "let conversationId=activeConversation;" in html
 assert "conversation_id:conversationId" in html
 assert "const {data:latestConversations,error:listError}" in html
 assert "Object.assign(window," in html
