@@ -22,10 +22,10 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 - JavaScript and DOM storage are enabled in WebView.
 - Cleartext traffic and mixed content are disabled.
 
-## Current Android limitations
-- The wrapper currently does not request microphone or camera permissions and does not implement WebView media permission handling. Browser voice features should therefore be treated as unsupported in this Android build until this is implemented and tested.
+## Current Android validation boundary
 - The wrapper requires internet to load the hosted app. Offline behavior is limited to assets already cached by the PWA service worker.
-- A successful CI build does not prove that login, AI calls, file handling, voice, or installation work on a physical device. These need end-to-end device tests.
+- Native microphone permission, speech recognition, text-to-speech and the PDF/image file chooser are implemented in the current source.
+- A successful CI build does not prove that login, OTP delivery, AI calls, file processing, voice hardware/service availability, or installation work on a physical device. These need end-to-end device tests.
 
 ## Release signing
 The Android workflow builds an unsigned AAB when no signing secrets are configured. To sign it, an authorized repository owner must add all four GitHub Actions repository secrets:
