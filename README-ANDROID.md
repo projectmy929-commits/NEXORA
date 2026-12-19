@@ -15,7 +15,7 @@ gradle assembleDebug
 
 The official Supabase JavaScript client is bundled locally for the Android WebView. This prevents the native app's authentication UI from depending on a live CDN import during startup. The GitHub Pages web version retains its CDN module fallback.
 
-The Gradle task `syncNexoraWebAssets` packages the current root web files into `assets/www/` before Android resources are processed. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+The Gradle task `syncNexoraWebAssets` packages the current root web files into `assets/www/` before Android resources are processed. The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. When the upload keystore validates, CI also builds and verifies a stable-signature release APK at `app/build/outputs/apk/release/app-release.apk` and publishes it as the `NEXORA-signed-release-apk` artifact. Prefer that signed APK for installs and future in-place updates using the same signing key.
 
 ## App configuration
 - Application ID: `com.nexora.ai`
