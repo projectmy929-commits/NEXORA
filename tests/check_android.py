@@ -10,6 +10,12 @@ styles = (ROOT / "app/src/main/res/values/styles.xml").read_text(encoding="utf-8
 styles_v31 = (ROOT / "app/src/main/res/values-v31/styles.xml").read_text(encoding="utf-8")
 
 assert "applicationId 'com.nexora.ai'" in gradle
+assert "versionCode 3" in gradle
+assert "versionName '1.2'" in gradle
+workflow = (ROOT / ".github/workflows/android-apk.yml").read_text(encoding="utf-8")
+assert "gradle assembleRelease" in workflow
+assert "NEXORA-signed-release-apk" in workflow
+assert "apksigner" in workflow
 assert re.search(r"minSdk\s+24", gradle)
 assert "androidx.webkit:webkit:1.18.0" in gradle
 assert settings.count("maven-central.storage-download.googleapis.com/maven2/") == 2
