@@ -23,6 +23,15 @@ assert "<title>NEXORA AI</title>" in html
 assert 'name="viewport"' in html
 assert 'id="page-chat"' in html
 assert 'id="send"' in html
+# Auth startup must never abort the entire UI when the remote SDK is unavailable.
+assert "async function loadSupabaseSdk()" in html
+assert "location.hostname==='appassets.androidplatform.net'" in html
+assert "script.src='./vendor/supabase.js'" in html
+assert "supabaseSdkError=error" in html
+assert "if(!sb){refreshAuthMode();return}" in html
+assert 'id="authMessage" role="status" aria-live="polite"' in html
+assert 'id="emailMode"' in html and 'id="phoneMode"' in html
+assert 'id="authToggle"' in html
 # Chat requests must stay bound to the conversation they started in.
 assert "let chatSendInFlight=false;" in html
 assert "if(chatSendInFlight)return;" in html
@@ -51,7 +60,7 @@ for feature in ("page-pdf", "pdfFile", "pdfPreview", "extractPdf", "askPdf", "su
 for feature in ("page-image", "imageFile", "imagePreview", "analyzeImage", "ocrImage", "tesseract.js@5.1.1", "5*1024*1024", "image/png,image/jpeg,image/webp"):
     assert feature in html, f"Missing Image Studio feature: {feature}"
 assert 'onclick="deleteMemory()"' in html
-assert "nexora-shell-v13" in (ROOT / "sw.js").read_text(encoding="utf-8")
+assert "nexora-shell-v14" in (ROOT / "sw.js").read_text(encoding="utf-8")
 # Dark home layout and independent Studio pages.
 for studio in ("Study Studio", "Research Studio", "Coding Studio", "Creative Studio", "Music Studio", "Social Studio", "Explore Studio", "Writing Studio", "Plugin Store"):
     assert studio in html, f"Missing studio tile: {studio}"
