@@ -23,6 +23,12 @@ assert "<title>NEXORA AI</title>" in html
 assert 'name="viewport"' in html
 assert 'id="page-chat"' in html
 assert 'id="send"' in html
+# Chat requests must stay bound to the conversation they started in.
+assert "let chatSendInFlight=false;" in html
+assert "if(chatSendInFlight)return;" in html
+assert "const conversationId=activeConversation;" in html
+assert "conversation_id:conversationId" in html
+assert "const {data:latestConversations,error:listError}" in html
 assert "Object.assign(window," in html
 assert "deleteMemory" in html and "extractPdf" in html and "askPdf" in html
 assert "analyzeImage" in html and "ocrImage" in html
