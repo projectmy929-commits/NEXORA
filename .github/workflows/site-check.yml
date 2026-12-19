@@ -19,3 +19,5 @@ jobs:
           python-version: "3.x"
       - name: Validate static site assets
         run: python tests/check_site.py
+      - name: Validate Android wrapper, resources and bundled asset configuration
+        run: python tests/check_android.py
