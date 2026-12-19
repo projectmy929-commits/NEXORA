@@ -205,6 +205,62 @@ async function send(){
  await loadConversations();renderChatList();
 }
 $('voiceBtn').onclick=()=>{if(!window.NexoraVoice?.startListening){toast('Voice input केवल Android app में उपलब्ध है।');return}window.NexoraVoice.startListening($('voiceLang').value)};$('voiceStopBtn').onclick=()=>window.NexoraVoice?.stopListening();$('speechStopBtn').onclick=()=>window.NexoraVoice?.stopSpeaking();window.nexoraVoiceResult=text=>{const input=$('prompt');input.value=input.value?input.value+' '+text:text;input.focus();};window.nexoraVoiceStatus=message=>{$('voiceStatus').textContent=message;$('voiceStopBtn').disabled=!message.includes('सुन रहा')&&!message.includes('Listening')&&!message.includes('माइक्रोफोन शुरू')};$('send').onclick=send;$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+
+const studioDefinitions=[
+ {id:"study",name:"Study Studio",icon:"🎓",desc:"Learn concepts, prepare notes and practise one topic at a time.",placeholder:"Explain a topic, make revision notes, or create a short practice exercise...",system:"You are NEXORA Study Studio. Teach step by step in simple language, adapt to the learner level shown, use examples and a short practice question. Do not assume mastery."},
+ {id:"research",name:"Research Studio",icon:"🔎",desc:"Frame research questions, compare claims and organize evidence.",placeholder:"What topic or claim should I research? Include what you need to know...",system:"You are NEXORA Research Studio. Separate established facts, assumptions and unknowns. Provide research questions, evidence to seek, source types, limitations and a concise synthesis. Do not invent citations or claim live browsing."},
+ {id:"coding",name:"Coding Studio",icon:"⌘",desc:"Plan implementation, debug code and prepare tests.",placeholder:"Describe the app, feature, code or error you are working on...",system:"You are NEXORA Coding Studio. Act as a careful software engineer. Give diagnosis, implementation steps, code when useful and test cases. Never claim execution unless evidence is supplied."},
+ {id:"creative",name:"Creative Studio",icon:"🎨",desc:"Develop original concepts, scripts and creative briefs.",placeholder:"Describe the creative idea, style and output you want...",system:"You are NEXORA Creative Studio. Create original, specific concepts and drafts. Respect requested format, style and constraints."},
+ {id:"music",name:"Music Studio",icon:"🎵",desc:"Plan original songs, themes, structure and audio concepts.",placeholder:"Describe an original song idea, mood, theme or arrangement...",system:"You are NEXORA Music Studio. Help develop original song concepts, themes, structure, original lyrics and production briefs. Do not reproduce existing copyrighted lyrics."},
+ {id:"social",name:"Social Studio",icon:"📱",desc:"Prepare social captions, post ideas and short-form video plans.",placeholder:"What is the post or reel about? Tell me the audience and tone...",system:"You are NEXORA Social Studio. Prepare original social captions, post concepts, short-form video scripts and content calendars. Do not claim to publish or access social accounts."},
+ {id:"writing",name:"Writing Studio",icon:"✍️",desc:"Draft, rewrite and polish practical documents.",placeholder:"Paste your notes or describe the document you need...",system:"You are NEXORA Writing Studio. Produce clear, audience-appropriate writing in the requested format and tone. Preserve meaning and do not invent facts."},
+ {id:"browser",name:"Explore Studio",icon:"🌐",desc:"A browser-style research workspace. Live browser access requires a connected search/browser provider.",placeholder:"Ask a question or describe what you want to find online...",system:"You are NEXORA Explore Studio. Help formulate searches, explain topics and synthesize information you know. Clearly state when live web verification is needed; do not pretend to have browsed."}
+];
+function mountStudioPages(){
+ const host=$("studioPages");
+ for(const item of studioDefinitions){
+  const section=document.createElement("section");section.id="page-"+item.id;section.className="hidden";
+  section.innerHTML='<div class="sectionhead studio-page-head"><div><div class="eyebrow">NEXORA WORKSPACE</div><h2>'+item.icon+' '+item.name+'</h2><div class="muted">'+item.desc+'</div></div><button class="secondary" type="button" onclick="go(\'home\')">← Home</button></div><div class="panel studio-workspace"><label class="muted" for="task-'+item.id+'">Your task</label><textarea class="field" id="task-'+item.id+'" rows="5" placeholder="'+item.placeholder+'"></textarea><div class="row"><button class="primary" id="run-'+item.id+'" type="button">Run in NEXORA</button><span class="muted" id="status-'+item.id+'">Uses your connected NEXORA AI backend.</span></div><div class="panel studio-output hidden" id="output-'+item.id+'"></div></div>';
+  host.append(section);
+  $("run-"+item.id).addEventListener("click",()=>runStudioTask(item));
+ }
+ const plugins=document.createElement("section");plugins.id="page-plugins";plugins.className="hidden";
+ plugins.innerHTML='<div class="sectionhead studio-page-head"><div><div class="eyebrow">NEXORA CONNECT</div><h2>🔌 Plugin Store</h2><div class="muted">MCP-compatible services and tool connectors</div></div><button class="secondary" type="button" onclick="go(\'home\')">← Home</button></div><div class="panel"><p class="note">Catalog preview: these services are not connected yet. A secure MCP gateway, authentication and per-tool permissions must be configured before tools can run inside NEXORA.</p><div class="plugin-grid" id="pluginCatalog" style="margin-top:14px"></div></div>';
+ host.append(plugins);
+}
+async function runStudioTask(item){
+ const input=$("task-"+item.id),output=$("output-"+item.id),status=$("status-"+item.id),button=$("run-"+item.id),task=input.value.trim();
+ if(!task){toast("पहले अपना task लिखें।");input.focus();return}
+ if(!user){toast("पहले NEXORA में sign in करें।");return}
+ button.disabled=true;status.textContent="NEXORA is working...";output.classList.remove("hidden");output.textContent="Working on your request...";
+ try{
+  const {data,error}=await sb.functions.invoke("nexora-chat",{body:{messages:[{role:"user",content:task}],system:item.system+" Use the user's language. Clearly state limitations and do not claim external actions."}});
+  if(error)throw error;if(data?.error)throw new Error(data.message||data.error);
+  if(typeof data?.reply!=="string"||!data.reply.trim())throw new Error("AI returned an empty response.");
+  output.textContent=data.reply;status.textContent="Completed • "+(data.model||"NEXORA AI");
+ }catch(err){output.textContent="Could not complete this task: "+(err.message||err);status.textContent="Connection needs attention"}
+ finally{button.disabled=false}
+}
+function renderPluginStore(){
+ const host=$("pluginCatalog");if(!host)return;
+ const plugins=[
+  ["Scite","Scholarly literature and citation context","https://scite.ai/","MCP integration planned"],
+  ["GitHub","Repositories, code and development workflows","https://github.com/","Connector available separately"],
+  ["Brave Search","Web search provider for research","https://brave.com/search/","MCP gateway required"],
+  ["arXiv","Research papers and preprints","https://arxiv.org/","MCP gateway required"],
+  ["Notion","Knowledge base and workspace pages","https://www.notion.so/","Connector available separately"],
+  ["Custom MCP","Add an MCP server endpoint you control","","Endpoint registry only"]
+ ];
+ host.innerHTML="";
+ for(const p of plugins){
+  const card=document.createElement("div");card.className="plugin-card";
+  const h=document.createElement("h3");h.textContent=p[0];const d=document.createElement("p");d.textContent=p[1];
+  const st=document.createElement("p");st.textContent=p[3];st.style.color="var(--cyan)";
+  card.append(h,d,st);
+  if(p[2]){const a=document.createElement("a");a.href=p[2];a.target="_blank";a.rel="noopener noreferrer";a.textContent="Visit service ↗";a.style.color="var(--cyan)";card.append(a)}
+  host.append(card);
+ }
+}
 function renderAgents(){const el=$('agentlist');el.innerHTML='';agents.forEach(a=>{const b=document.createElement('button');b.className='agent';const strong=document.createElement('b');strong.textContent=a[1]+'　'+a[0];const span=document.createElement('span');span.textContent=a[2];b.append(strong,span);b.onclick=()=>openAgent(a[0]);el.append(b)})}
 function openAgent(name){activeAgent=agentSystems[name]?name:'Chat';go('chat');$('chatStatus').textContent=activeAgent+' Agent • Task-specific instructions active';$('prompt').value='';$('prompt').placeholder='Describe your '+activeAgent+' task...';$('prompt').focus();toast(activeAgent+' Agent selected')}
 async function loadMemory(){if(!user)return;const {data,error}=await sb.from('nexora_memories').select('content').maybeSingle();if(error){$('memoryStatus').textContent='Could not load memory';return}$('memorytext').value=data?.content||'';$('memoryStatus').textContent='Cloud memory loaded'}
@@ -291,6 +347,6 @@ $('ocrImage').onclick=async()=>{try{await ocrImage()}catch(e){$('imageStatus').t
 function saveNotes(){localStorage.setItem('nexora_notes',$('notes').value);toast('Notes saved on this device')}
 async function exportData(){const {data,error}=await sb.from('nexora_messages').select('role,content,created_at,conversation_id').order('created_at');if(error){toast(error.message);return}const blob=new Blob([JSON.stringify({email:user.email,messages:data,memory:$('memorytext').value},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nexora-backup.json';a.click();URL.revokeObjectURL(a.href)}
 Object.assign(window,{go,signOut,openAgent,newChat,saveMemory,deleteMemory,saveNotes,exportData,extractPdf,askPdf,analyzeImage,ocrImage});
-renderAgents();init();
+mountStudioPages();renderPluginStore();renderAgents();init();
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
