@@ -71,7 +71,7 @@ assert "function mountStudioPages()" in html
 assert "async function runStudioTask(item)" in html
 assert "function renderPluginStore()" in html
 assert "MCP gateway" in html
-assert "nexora-shell-v13" in (ROOT / "sw.js").read_text(encoding="utf-8")
+assert "nexora-shell-v14" in (ROOT / "sw.js").read_text(encoding="utf-8")
 assert "serviceWorker.register('./sw.js')" in html
 for ref in parser.refs:
     assert (ROOT / ref[2:]).exists(), f"Missing local asset: {ref}"
