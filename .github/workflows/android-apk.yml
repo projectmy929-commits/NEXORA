@@ -38,18 +38,19 @@ jobs:
         run: |
           values=(ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD)
           present=0
-          missing=0
+          missing_names=()
           for name in "${values[@]}"; do
             if [[ -n "${!name}" ]]; then
               ((present+=1))
             else
-              ((missing+=1))
+              missing_names+=("$name")
             fi
           done
           if (( present == 0 )); then
             echo "No upload-key secrets configured; the release bundle will be unsigned."
-          elif (( missing > 0 )); then
-            echo "::error::Upload-key configuration is incomplete. Configure all four Android signing secrets."
+          elif (( ${#missing_names[@]} > 0 )); then
+            echo "::error::Missing or unavailable Android signing secret name(s): ${missing_names[*]}"
+            echo "::error::Check exact spelling and ensure each is configured as a repository Actions secret or exposed to this job through its GitHub Environment."
             exit 1
           else
             echo "All four signing values are present."
