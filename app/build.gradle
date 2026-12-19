@@ -42,6 +42,7 @@ tasks.register('syncNexoraWebAssets', Sync) {
         include 'sw.js'
         include 'icon.svg'
     }
+    from(rootProject.file('vendor/supabase.js')) { into 'vendor' }
     into(generatedNexoraAssets.map { it.dir('www') })
 }
 tasks.named('preBuild').configure { dependsOn(tasks.named('syncNexoraWebAssets')) }
