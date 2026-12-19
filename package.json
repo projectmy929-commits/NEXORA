@@ -1,0 +1,14 @@
+{
+  "name": "nexora-ai-web-assets",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:supabase": "esbuild web/supabase-entry.js --bundle --minify --format=iife --global-name=NexoraSupabase --outfile=vendor/supabase.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.57.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11"
+  }
+}
