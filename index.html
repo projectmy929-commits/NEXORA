@@ -90,7 +90,7 @@
 <section id="page-settings" class="hidden"><div class="sectionhead" style="margin-top:0"><h2>Settings</h2></div><div class="panel"><h3>Account</h3><p class="note" id="accountInfo"></p><button class="secondary" onclick="signOut()">Sign out</button><hr style="border-color:var(--line);margin:20px 0"><h3>Connection status</h3><p class="status">● Supabase Auth + Database connected</p><p class="note">AI requests Gemini के secure server function से जाएँगी। API key सिर्फ Supabase Secrets में रहेगी, वेबसाइट/GitHub में नहीं।</p><button class="secondary" onclick="exportData()">Export chat backup</button></div></section>
 <div id="studioPages"></div>
 </main></div>
-<div class="mobilebar"><button onclick="go('home')"><span>⌂</span>Home</button><button onclick="go('studio')"><span>✧</span>Studio</button></div><div class="toast" id="toast"></div>
+<div class="mobilebar"><button onclick="go('home')"><span>⌂</span>Home</button><button onclick="go('studio')"><span>✧</span>Studios</button><button onclick="go('chat')"><span>✧</span>Chat</button><button onclick="go('plugins')"><span>🔌</span>Plugins</button></div><div class="toast" id="toast"></div>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm';
 const SUPABASE_URL='https://qzbjmrvpkfxseiinmupg.supabase.co';
